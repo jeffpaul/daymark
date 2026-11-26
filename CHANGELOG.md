@@ -22,7 +22,7 @@ can't act on them.
 
 ### Added
 
-- Settings -> Daymark -> General now lets you turn on the WordPress masterbar, including its WP Apps menu for switching between apps on your site. It is off by default so Daymark keeps its usual app appearance. ([#640](https://github.com/jeffpaul/daymark/pull/640))
+- A toggle under Appearance on the Me screen now lets each user turn on the WordPress masterbar, including its WP Apps menu for switching between apps on your site. It is off by default so Daymark keeps its usual app appearance. ([#640](https://github.com/jeffpaul/daymark/pull/640))
 
 - The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - On Posts -> All Posts in wp-admin, the small icon to the left of each post's title now says what it means when you hover over it with a mouse, such as "Format: Image" or "Format: Standard". ([#657](https://github.com/jeffpaul/daymark/pull/657))
