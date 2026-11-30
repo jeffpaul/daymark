@@ -249,8 +249,16 @@ class Daymark_Websub_Endpoint {
 			return new WP_REST_Response( null, 413 );
 		}
 
-		$secret    = (string) ( $subscription['websub_secret'] ?? '' );
-		$signature = (string) $request->get_header( 'x_hub_signature_256' );
+		$secret = (string) ( $subscription['websub_secret'] ?? '' );
+
+		// The WebSub spec names the header `X-Hub-Signature`, whatever the
+		// hash. `X-Hub-Signature-256` is not WebSub's (GitHub's webhooks use
+		// it); it is still read second, for a hub that sends only that.
+		$signature = (string) $request->get_header( 'x_hub_signature' );
+
+		if ( '' === $signature ) {
+			$signature = (string) $request->get_header( 'x_hub_signature_256' );
+		}
 
 		if ( '' === $secret || ! $this->signature_matches( $signature, $body, $secret ) ) {
 			return new WP_REST_Response( null, 403 );
@@ -281,9 +289,10 @@ class Daymark_Websub_Endpoint {
 	}
 
 	/**
-	 * Whether a `X-Hub-Signature-256` header value matches the expected
-	 * HMAC-SHA256 of the request body under the given secret, per the
-	 * WebSub spec (`sha256=<hex digest>`).
+	 * Whether a signature header value (`<method>=<hex digest>`) matches the
+	 * HMAC of the request body under the given secret. The WebSub spec lets
+	 * the hub pick the method from sha1, sha256, sha384 and sha512, so all
+	 * four are accepted; anything else never matches.
 	 *
 	 * @param string $signature Header value.
 	 * @param string $body      Raw request body.
@@ -291,13 +300,12 @@ class Daymark_Websub_Endpoint {
 	 * @return bool
 	 */
 	private function signature_matches( string $signature, string $body, string $secret ): bool {
-		if ( ! str_starts_with( $signature, 'sha256=' ) ) {
+		if ( 1 !== preg_match( '/^(sha1|sha256|sha384|sha512)=([a-f0-9]+)$/i', trim( $signature ), $matches ) ) {
 			return false;
 		}
 
-		$expected = hash_hmac( 'sha256', $body, $secret );
-		$provided = substr( $signature, strlen( 'sha256=' ) );
+		$expected = hash_hmac( strtolower( $matches[1] ), $body, $secret );
 
-		return hash_equals( $expected, $provided );
+		return hash_equals( $expected, strtolower( $matches[2] ) );
 	}
 }
