@@ -153,6 +153,7 @@ class Test_Subscriptions extends WP_UnitTestCase {
 				'websub_status',
 				'websub_lease_expires_at',
 				'websub_secret',
+				'websub_topic',
 				'favorited_at',
 				'created_at',
 			),

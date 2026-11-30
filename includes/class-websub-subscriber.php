@@ -225,6 +225,24 @@ class Daymark_Websub_Subscriber {
 	}
 
 	/**
+	 * Whether a feed's `rel="self"` address can be sent to a hub as the
+	 * topic: an http(s) address with a host that fits its column. It is
+	 * only ever sent to the hub, never fetched, so it is not looked up.
+	 *
+	 * @param string $url The address the feed named.
+	 * @return bool
+	 */
+	private static function usable_topic( string $url ): bool {
+		if ( '' === $url || strlen( $url ) > 255 || esc_url_raw( $url, array( 'http', 'https' ) ) !== $url ) {
+			return false;
+		}
+
+		$parts = wp_parse_url( $url );
+
+		return is_array( $parts ) && ! empty( $parts['host'] ) && in_array( strtolower( (string) ( $parts['scheme'] ?? '' ) ), array( 'http', 'https' ), true );
+	}
+
+	/**
 	 * After a successful poll, subscribe to the feed's advertised hub (if
 	 * any) when not already pending/verified, or renew a verified
 	 * subscription nearing lease expiry.
@@ -246,8 +264,7 @@ class Daymark_Websub_Subscriber {
 			return;
 		}
 
-		// Only an http(s) address that fits its column is a usable topic.
-		$topic = '' !== $self_url && strlen( $self_url ) <= 255 && wp_http_validate_url( $self_url ) ? $self_url : $feed_url;
+		$topic = self::usable_topic( $self_url ) ? $self_url : $feed_url;
 
 		$subscriptions = Daymark_Plugin::instance()->subscriptions;
 		$subscription  = $subscriptions->get( $subscription_id );

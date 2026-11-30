@@ -220,7 +220,7 @@ class Test_Connections extends WP_UnitTestCase {
 		$data = $response->get_data();
 		// No notifications count: the Notifications tab in the bottom bar
 		// shows what is new, so the card has no row for it.
-		$this->assertSame( array( 'site', 'sharing', 'sharing_url', 'following' ), array_keys( $data ) );
+		$this->assertSame( array( 'site', 'sharing', 'sharing_url', 'push', 'following' ), array_keys( $data ) );
 		$this->assertSame( 1, $data['following']['count'] );
 		$this->assertIsArray( $data['sharing'] );
 	}
