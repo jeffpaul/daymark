@@ -12595,7 +12595,7 @@
 				key: 'push',
 				icon: connectionGlyph(CONNECTION_BOLT_GLYPH),
 				name: __('Instant updates', 'daymark'),
-				detail: __('Followers get your Marks right away, through WebSub', 'daymark'),
+				detail: __('Followers get new Marks right away', 'daymark'),
 				href: push.url || '',
 				external: true,
 			});
