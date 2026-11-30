@@ -387,4 +387,18 @@ XML;
 
 		$this->assertSame( 404, $response->get_status() );
 	}
+
+	/** A hub verifying the feed's self address is answered; the feed URL no longer is. */
+	public function test_verification_matches_the_topic_the_hub_was_asked_for() {
+		$id = $this->create_subscription(
+			array(
+				'websub_status' => 'pending',
+				'websub_secret' => 'a-stored-secret',
+				'websub_topic'  => 'https://feeds.example.net/example',
+			)
+		);
+
+		$this->assertSame( 404, rest_do_request( $this->verification_request( $id ) )->get_status() );
+		$this->assertSame( 200, rest_do_request( $this->verification_request( $id, null, 'a-stored-secret', 'https://feeds.example.net/example' ) )->get_status() );
+	}
 }

@@ -207,7 +207,21 @@ class Daymark_Websub_Subscriber {
 			return;
 		}
 
-		$this->send_subscribe_request( $subscription_id, $hub_url, $feed_url );
+		$this->send_subscribe_request( $subscription_id, $hub_url, self::topic( $subscription ) );
+	}
+
+	/**
+	 * The address a subscription's hub was asked for (the WebSub "topic"):
+	 * the feed's own `rel="self"` address when one was recorded, else the
+	 * address the feed is fetched at.
+	 *
+	 * @param array<string, mixed> $subscription Subscription row.
+	 * @return string
+	 */
+	public static function topic( array $subscription ): string {
+		$topic = (string) ( $subscription['websub_topic'] ?? '' );
+
+		return '' !== $topic ? $topic : (string) ( $subscription['feed_url'] ?? '' );
 	}
 
 	/**
@@ -220,12 +234,20 @@ class Daymark_Websub_Subscriber {
 	 *                                WebSub "topic").
 	 * @param string $hub_url         Hub URL the feed advertised on this
 	 *                                fetch, or '' when it advertised none.
+	 * @param string $self_url        The feed's own `rel="self"` address
+	 *                                from this fetch, or '' when it gave
+	 *                                none. The spec has the subscriber ask
+	 *                                the hub for this address; some hubs
+	 *                                accept no other.
 	 * @return void
 	 */
-	public function maybe_subscribe( int $subscription_id, string $feed_url, string $hub_url ): void {
+	public function maybe_subscribe( int $subscription_id, string $feed_url, string $hub_url, string $self_url = '' ): void {
 		if ( '' === $hub_url || '' === $feed_url ) {
 			return;
 		}
+
+		// Only an http(s) address that fits its column is a usable topic.
+		$topic = '' !== $self_url && strlen( $self_url ) <= 255 && wp_http_validate_url( $self_url ) ? $self_url : $feed_url;
 
 		$subscriptions = Daymark_Plugin::instance()->subscriptions;
 		$subscription  = $subscriptions->get( $subscription_id );
@@ -245,21 +267,23 @@ class Daymark_Websub_Subscriber {
 		}
 
 		if ( 'verified' === $status ) {
-			$this->maybe_renew( $subscription, $hub_url, $feed_url );
+			$this->maybe_renew( $subscription, $hub_url, $topic );
 			return;
 		}
 
-		$this->send_subscribe_request( $subscription_id, $hub_url, $feed_url );
+		$this->send_subscribe_request( $subscription_id, $hub_url, $topic );
 	}
 
 	/**
 	 * Re-subscribe a verified subscription once its granted lease is close
-	 * to expiring. A hub that has changed (a feed migrating providers) is
-	 * treated as a fresh subscribe, not a renewal of the old hub.
+	 * to expiring. A hub that has changed (a feed migrating providers), or
+	 * a topic that has (the feed now names a different `rel="self"`
+	 * address, or names one for the first time), is treated as a fresh
+	 * subscribe, not a renewal.
 	 *
 	 * @param array<string, mixed> $subscription Subscription row.
 	 * @param string               $hub_url      Hub URL this fetch found.
-	 * @param string               $feed_url     Feed URL (topic).
+	 * @param string               $feed_url     The topic to ask the hub for.
 	 * @return void
 	 */
 	private function maybe_renew( array $subscription, string $hub_url, string $feed_url ): void {
@@ -268,7 +292,7 @@ class Daymark_Websub_Subscriber {
 		$expires_at   = (string) ( $subscription['websub_lease_expires_at'] ?? '' );
 		$expires_ts   = '' !== $expires_at ? strtotime( $expires_at . ' +00:00' ) : false;
 
-		if ( $hub_url !== $previous_hub ) {
+		if ( $hub_url !== $previous_hub || self::topic( $subscription ) !== $feed_url ) {
 			$this->send_subscribe_request( $id, $hub_url, $feed_url );
 			return;
 		}
@@ -334,7 +358,8 @@ class Daymark_Websub_Subscriber {
 	 *
 	 * @param int    $subscription_id Subscription ID.
 	 * @param string $hub_url         Hub URL.
-	 * @param string $feed_url        Feed URL (topic).
+	 * @param string $feed_url        The topic: the feed's `rel="self"`
+	 *                                address, or its feed URL.
 	 * @return void
 	 */
 	private function send_subscribe_request( int $subscription_id, string $hub_url, string $feed_url ): void {
@@ -366,6 +391,9 @@ class Daymark_Websub_Subscriber {
 				'websub_hub_url' => $hub_url,
 				'websub_secret'  => $secret,
 				'websub_status'  => 'pending',
+				// Kept only when it differs from the feed URL, so a row
+				// with no topic of its own reads as before.
+				'websub_topic'   => (string) ( $subscriptions->get( $subscription_id )['feed_url'] ?? '' ) === $feed_url ? '' : $feed_url,
 			)
 		);
 

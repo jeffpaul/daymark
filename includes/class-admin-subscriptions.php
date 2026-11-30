@@ -3394,6 +3394,15 @@ class Daymark_Admin_Subscriptions {
 				'summary'     => __( 'Likes and comments on WordPress.com and Jetpack sites go straight to WordPress.com.', 'daymark' ),
 				'details'     => __( 'After you link your own WordPress.com account (Jetpack → My Connection), liking or commenting on a followed post from a WordPress.com or Jetpack-connected site uses WordPress.com\'s own Like and Comment API, the one the Jetpack app uses. Other sites are unaffected. It also lets you import the sites you follow in the WordPress.com Reader.', 'daymark' ),
 			),
+			'websub'          => array(
+				'label'       => 'WebSub',
+				'group'       => 'optional',
+				'wporg_slug'  => 'pubsubhubbub',
+				'folder_slug' => 'pubsubhubbub',
+				'constants'   => array( 'PUBSUBHUBBUB_VERSION' ),
+				'summary'     => __( 'Tells the people who follow your site about a new post right away.', 'daymark' ),
+				'details'     => __( 'Daymark already listens for instant updates from the sites you follow. This plugin does the other half: each time you publish, it tells a hub, and the hub passes the post on to everyone following your feed, other Daymark sites included, within moments instead of at their next check.', 'daymark' ),
+			),
 			'bridgy_fed'      => array(
 				'label'   => 'Bridgy Fed',
 				'group'   => 'optional',

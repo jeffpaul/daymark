@@ -95,7 +95,7 @@ class Daymark_Websub_Endpoint {
 	/**
 	 * GET: the hub's own subscription verification challenge. Succeeds only
 	 * when the subscription is genuinely `pending` for the exact topic
-	 * (feed URL) the hub is asking about — anyone can GET this URL, so the
+	 * (the address Daymark asked the hub for) the hub is asking about — anyone can GET this URL, so the
 	 * match against known, expected state is what actually verifies the
 	 * request, not the URL alone.
 	 *
@@ -116,7 +116,7 @@ class Daymark_Websub_Endpoint {
 			&& in_array( $mode, array( 'subscribe', 'unsubscribe' ), true )
 			&& '' !== $challenge
 			&& 'pending' === (string) ( $subscription['websub_status'] ?? '' )
-			&& (string) ( $subscription['feed_url'] ?? '' ) === $topic
+			&& Daymark_Websub_Subscriber::topic( $subscription ) === $topic
 			&& $this->has_valid_callback_token( $subscription_id, $subscription, $request );
 
 		if ( ! $is_valid ) {
