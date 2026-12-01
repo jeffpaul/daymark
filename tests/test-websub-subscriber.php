@@ -407,4 +407,77 @@ class Test_Websub_Subscriber extends WP_UnitTestCase {
 
 		$this->assertCount( 0, $this->sent_requests );
 	}
+
+	/** The feed's own rel="self" address is the topic the hub is asked for. */
+	public function test_asks_the_hub_for_the_feeds_self_address() {
+		$id = $this->create_subscription();
+
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'https://feeds.example.net/example' );
+
+		$this->assertSame( 'https://feeds.example.net/example', $this->sent_requests[0]['body']['hub.topic'] );
+		$this->assertSame( 'https://feeds.example.net/example', $this->subscriptions->get( $id )['websub_topic'] );
+		$this->assertSame( 'https://feeds.example.net/example', Daymark_Websub_Subscriber::topic( $this->subscriptions->get( $id ) ) );
+	}
+
+	/** A feed that names no self address, or its own feed URL, stores no topic. */
+	public function test_feed_url_is_the_topic_without_a_self_address() {
+		$id = $this->create_subscription();
+
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'https://example.com/feed/' );
+
+		$this->assertSame( 'https://example.com/feed/', $this->sent_requests[0]['body']['hub.topic'] );
+		$this->assertSame( '', $this->subscriptions->get( $id )['websub_topic'] );
+		$this->assertSame( 'https://example.com/feed/', Daymark_Websub_Subscriber::topic( $this->subscriptions->get( $id ) ) );
+	}
+
+	/** A self address that isn't a usable web address is ignored. */
+	public function test_an_unusable_self_address_is_ignored() {
+		$id = $this->create_subscription();
+
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'javascript:alert(1)' );
+
+		$this->assertSame( 'https://example.com/feed/', $this->sent_requests[0]['body']['hub.topic'] );
+	}
+
+	/** A verified subscription made under the feed URL is made again under the self address. */
+	public function test_a_verified_subscription_moves_to_a_new_self_address() {
+		$id = $this->create_subscription();
+		$this->subscriptions->update(
+			$id,
+			array(
+				'websub_hub_url'          => 'https://hub.example.com/',
+				'websub_status'           => 'verified',
+				'websub_lease_expires_at' => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ),
+			)
+		);
+
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'https://feeds.example.net/example' );
+
+		$this->assertCount( 1, $this->sent_requests );
+		$this->assertSame( 'https://feeds.example.net/example', $this->sent_requests[0]['body']['hub.topic'] );
+
+		// Once it is under that address, a poll that sees the same one sends nothing.
+		$this->subscriptions->update(
+			$id,
+			array(
+				'websub_status'           => 'verified',
+				'websub_lease_expires_at' => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ),
+			)
+		);
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'https://feeds.example.net/example' );
+
+		$this->assertCount( 1, $this->sent_requests );
+	}
+
+	/** A retry after a hub never verified asks for the same topic. */
+	public function test_a_retry_keeps_the_self_address() {
+		$id = $this->create_subscription();
+
+		$this->subscriber->maybe_subscribe( $id, 'https://example.com/feed/', 'https://hub.example.com/', 'https://feeds.example.net/example' );
+		delete_transient( 'daymark_websub_pending_' . $id );
+		$this->subscriber->check_pending( $id );
+
+		$this->assertCount( 2, $this->sent_requests );
+		$this->assertSame( 'https://feeds.example.net/example', $this->sent_requests[1]['body']['hub.topic'] );
+	}
 }

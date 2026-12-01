@@ -12513,6 +12513,8 @@
 	const CONNECTION_PEOPLE_GLYPH =
 		'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path>';
 
+	const CONNECTION_BOLT_GLYPH = '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>';
+
 	function connectionGlyph(glyph) {
 		return `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${glyph}</svg>`;
 	}
@@ -12580,6 +12582,30 @@
 				name: __('Reach the fediverse and Bluesky', 'daymark'),
 				detail: __('Your Marks stay on your site for now', 'daymark'),
 				href: sharingUrl,
+				external: true,
+			});
+		}
+
+		// Instant updates for the people who follow this site, which the
+		// WebSub plugin sends. Without it, someone who can add plugins gets
+		// the way to it; anyone else has nothing to do here.
+		const push = data.push || {};
+		if (push.active) {
+			rows.push({
+				key: 'push',
+				icon: connectionGlyph(CONNECTION_BOLT_GLYPH),
+				name: __('Instant updates', 'daymark'),
+				detail: __('Followers get new Marks right away', 'daymark'),
+				href: push.url || '',
+				external: true,
+			});
+		} else if (push.url) {
+			rows.push({
+				key: 'push-setup',
+				icon: connectionGlyph(CONNECTION_BOLT_GLYPH),
+				name: __('Reach your followers right away', 'daymark'),
+				detail: __('Add the WebSub plugin', 'daymark'),
+				href: push.url,
 				external: true,
 			});
 		}
