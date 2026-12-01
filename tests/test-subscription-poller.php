@@ -1288,4 +1288,150 @@ XML;
 
 		$this->assertSame( $first_scheduled_at, wp_next_scheduled( Daymark_Subscription_Poller::CRON_HOOK . '_now' ) );
 	}
+
+	// -----------------------------------------------------------------
+	// A source that throws.
+	// -----------------------------------------------------------------
+
+	/**
+	 * Register a stand-in source that throws, the way a reader or another
+	 * plugin's code does when something under it is missing or broken.
+	 *
+	 * @param string $id           Source ID.
+	 * @param bool   $throw_in_fetch Whether fetch() itself throws. When false, fetch()
+	 *                             returns two items and reading the second throws.
+	 * @return void
+	 */
+	private function register_throwing_source( string $id, bool $throw_in_fetch ): void {
+		$source = new class( $id, $throw_in_fetch ) implements Daymark_Subscription_Source {
+
+			/** @var string */
+			private string $id;
+
+			/** @var bool */
+			private bool $throw_in_fetch;
+
+			public function __construct( string $id, bool $throw_in_fetch ) {
+				$this->id             = $id;
+				$this->throw_in_fetch = $throw_in_fetch;
+			}
+
+			public function get_id(): string {
+				return $this->id;
+			}
+
+			public function get_label(): string {
+				return 'Throwing Source';
+			}
+
+			public function discover( string $site_url ): array {
+				return array();
+			}
+
+			public function fetch( string $feed_url ): array|WP_Error {
+				if ( $this->throw_in_fetch ) {
+					throw new Error( 'Call to undefined function Other_Plugin\\missing_after_update() in /srv/htdocs/wp-content/plugins/other/reader.php:76' );
+				}
+
+				return array(
+					array( 'permalink' => 'https://broken.example/first/' ),
+					array( 'permalink' => 'https://broken.example/second/' ),
+				);
+			}
+
+			public function normalize( array $raw_item ): array {
+				if ( 'https://broken.example/second/' === $raw_item['permalink'] ) {
+					throw new TypeError( 'Unsupported operand types: string + array' );
+				}
+
+				return array(
+					'permalink' => $raw_item['permalink'],
+					'title'     => 'First',
+				);
+			}
+		};
+
+		Daymark_Subscription_Source_Registry::instance()->register_source( $source );
+	}
+
+	/**
+	 * @param string $source_type Source ID.
+	 * @param string $feed_url    Feed URL.
+	 * @return int Subscription ID.
+	 */
+	private function create_subscription_for_source( string $source_type, string $feed_url ): int {
+		return (int) ( new Daymark_Subscriptions() )->create(
+			array(
+				'site_url'    => 'https://broken.example/',
+				'feed_url'    => $feed_url,
+				'source_type' => $source_type,
+			)
+		);
+	}
+
+	/**
+	 * A source that throws is that site's failed check, with a reason that
+	 * never repeats the error's own text (it can hold a server file path).
+	 */
+	public function test_poll_source_that_throws_is_a_failed_check() {
+		$this->register_throwing_source( 'throws-in-fetch', true );
+		$subscription_id = $this->create_subscription_for_source( 'throws-in-fetch', 'https://broken.example/feed/' );
+
+		$result = $this->poller->poll_subscription( $subscription_id );
+
+		$this->assertWPError( $result );
+		$this->assertSame( 'daymark_subscription_fetch_failed', $result->get_error_code() );
+
+		$row = ( new Daymark_Subscriptions() )->get( $subscription_id );
+		$this->assertSame( '1', (string) $row['consecutive_failure_count'] );
+		$this->assertSame( 'Daymark hit an unexpected error while reading this feed.', $row['last_error'] );
+		$this->assertStringNotContainsString( '/srv/htdocs', $row['last_error'] );
+	}
+
+	/**
+	 * An item that can't be read fails the check too, so the site is flagged
+	 * after the usual seven failures instead of looking healthy forever. What
+	 * was read before the error stays.
+	 */
+	public function test_poll_item_that_throws_counts_toward_the_dead_feed_flag() {
+		$this->register_throwing_source( 'throws-in-item', false );
+		$subscription_id = $this->create_subscription_for_source( 'throws-in-item', 'https://broken.example/feed/' );
+		$subscriptions   = new Daymark_Subscriptions();
+
+		$this->assertWPError( $this->poller->poll_subscription( $subscription_id ) );
+		$this->assertCount( 1, $this->get_subscription_posts( $subscription_id ), 'The item read before the error is kept' );
+		$this->assertSame( '1', (string) $subscriptions->get( $subscription_id )['consecutive_failure_count'] );
+
+		for ( $i = 0; $i < 6; $i++ ) {
+			$this->poller->poll_subscription( $subscription_id );
+		}
+
+		$row = $subscriptions->get( $subscription_id );
+		$this->assertSame( '7', (string) $row['consecutive_failure_count'] );
+		$this->assertSame( 'error', $row['status'] );
+		$this->assertCount( 1, $this->get_subscription_posts( $subscription_id ), 'The kept item is not ingested twice' );
+	}
+
+	/**
+	 * The background run checks every site, whichever one throws: before
+	 * this, one throwing site ended the run for all the sites after it.
+	 */
+	public function test_scheduled_poll_carries_on_past_a_site_that_throws() {
+		$this->register_throwing_source( 'throws-in-fetch', true );
+
+		$first  = $this->create_subscription( 'https://example.com/feed-one/' );
+		$broken = $this->create_subscription_for_source( 'throws-in-fetch', 'https://broken.example/feed/' );
+		$second = $this->create_subscription( 'https://example.com/feed-two/' );
+
+		$this->mock_response( 'https://example.com/feed-one/', $this->rss_with_standard_and_image_items() );
+		$this->mock_response( 'https://example.com/feed-two/', $this->rss_with_standard_and_image_items() );
+
+		$this->poller->run_scheduled_poll();
+
+		$subscriptions = new Daymark_Subscriptions();
+		$this->assertCount( 2, $this->get_subscription_posts( $first ) );
+		$this->assertCount( 2, $this->get_subscription_posts( $second ) );
+		$this->assertSame( '1', (string) $subscriptions->get( $broken )['consecutive_failure_count'] );
+		$this->assertSame( '0', (string) $subscriptions->get( $first )['consecutive_failure_count'] );
+	}
 }

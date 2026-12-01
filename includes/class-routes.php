@@ -1103,10 +1103,15 @@ class Daymark_Routes {
 	/**
 	 * Load the Daymark app shell template when daymark_app is set.
 	 *
-	 * @param string $template The template WordPress resolved.
-	 * @return string
+	 * No parameter or return type: another plugin's `template_include`
+	 * filter can hand this null or false, and a strict type would turn
+	 * that into a fatal error on every page of the site, not only
+	 * Daymark's. The value is only ever passed along.
+	 *
+	 * @param string|mixed $template The template WordPress resolved.
+	 * @return string|mixed
 	 */
-	public function maybe_load_app_shell( string $template ): string {
+	public function maybe_load_app_shell( $template ) {
 		$screen = get_query_var( self::QUERY_VAR );
 
 		if ( ! is_string( $screen ) || '' === $screen ) {

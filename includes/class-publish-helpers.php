@@ -401,7 +401,14 @@ class Daymark_Publish_Helpers {
 	 */
 	private static function adapter_available( array $def ): bool {
 		if ( isset( $def['available'] ) && is_callable( $def['available'] ) ) {
-			return (bool) ( $def['available'] )();
+			// The gate asks the other plugin a question, and an error
+			// thrown inside that plugin means "not available", never a
+			// broken composer or a failed publish.
+			try {
+				return (bool) ( $def['available'] )();
+			} catch ( \Throwable $e ) {
+				return false;
+			}
 		}
 
 		return true;
