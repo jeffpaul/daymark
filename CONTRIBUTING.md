@@ -284,9 +284,13 @@ stubbed AT Protocol API — see the setup notes at the top of
   a translation can reorder around an inserted value. Precede a `sprintf()`
   call with a `/* translators: ... */` comment whenever its placeholder's
   meaning isn't self-evident from the string alone, matching the PHP-side
-  convention. The comment has to sit directly before the `__()` call
-  itself, not before an outer `esc()` or ternary, or the extractor misses
-  it; and a string used in several places needs the same comment in each.
+  convention. The comment has to sit on its own line directly above the
+  statement, argument or array item that holds the `__()` call. Never put
+  it before a `?`, `:` or `.` in the middle of a statement: WP-CLI 3.0's
+  extractor drops a comment there, so the string reaches translators with
+  no note. Two strings in one ternary each need their own statement (an
+  `if`/`else`, or a variable per string). A string used in several places
+  needs the same comment in each.
   Every other script with strings works the same way, and its PHP
   enqueue must call `wp_set_script_translations( '<handle>', 'daymark' )`,
   or its strings stay in English even with a language pack installed
