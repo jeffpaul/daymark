@@ -85,11 +85,16 @@ class Daymark_Syndication_Links {
 	/**
 	 * Append syndication links to singular Mark content.
 	 *
-	 * @param string $content Post content.
-	 * @return string
+	 * No parameter or return type: other plugins and themes apply
+	 * `the_content` too, and a strict type turns a null from one of them
+	 * into a fatal error on a public page. A value that isn't text is
+	 * handed back untouched.
+	 *
+	 * @param string|mixed $content Post content.
+	 * @return string|mixed
 	 */
-	public function append_links( string $content ): string {
-		if ( ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
+	public function append_links( $content ) {
+		if ( ! is_string( $content ) || ! is_singular() || ! in_the_loop() || ! is_main_query() ) {
 			return $content;
 		}
 

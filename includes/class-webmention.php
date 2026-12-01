@@ -395,7 +395,14 @@ class Daymark_Webmention {
 				return 'skip';
 			}
 
-			$response = send_webmention( $source, $target );
+			// The Webmention plugin's own code, run from a background job:
+			// an error thrown inside it must not end the job, so the rest
+			// of the queue is still sent.
+			try {
+				$response = send_webmention( $source, $target );
+			} catch ( \Throwable $e ) {
+				return 'retry';
+			}
 
 			if ( is_wp_error( $response ) ) {
 				return 'retry';

@@ -252,6 +252,10 @@ class Daymark_Subscription_Poller {
 	 * the row up by ID directly, bypassing the active-only filter) succeeds
 	 * again and flips it back to 'active'.
 	 *
+	 * Anything the source throws, while fetching or while an item is read,
+	 * counts as a failed check in the same way (see record_thrown_check()).
+	 * This method never throws, so one site can't end a run over many.
+	 *
 	 * @param int $subscription_id Subscription ID.
 	 * @return true|WP_Error True on a successful poll (even with zero new
 	 *                       items), WP_Error on a hard failure to reach or
@@ -285,7 +289,16 @@ class Daymark_Subscription_Poller {
 			);
 		}
 
-		$raw_items = $source->fetch( (string) $subscription['feed_url'] );
+		// A source is code Daymark doesn't always control: WordPress's feed
+		// reader, the Friends plugin's own data, or a source another plugin
+		// registered. If one throws, that is this site's failed check, not
+		// the end of the whole run (which, from WP-Cron, would be a fatal
+		// error that stops every site after this one, on every run).
+		try {
+			$raw_items = $source->fetch( (string) $subscription['feed_url'] );
+		} catch ( \Throwable $e ) {
+			return $this->record_thrown_check( $subscription_id, $e );
+		}
 
 		// A WP_Error means the feed itself couldn't be reached or parsed —
 		// a real failure. An empty (but non-error) array means the feed
@@ -307,11 +320,20 @@ class Daymark_Subscription_Poller {
 			);
 		}
 
-		$this->record_successful_check( $subscription_id );
-
-		foreach ( $raw_items as $raw_item ) {
-			$this->maybe_ingest_item( $subscription_id, $source->normalize( $raw_item ) );
+		// Items are read before the check is recorded as a success, so a
+		// feed whose items can't be read counts as failing (and is flagged
+		// after the usual run of failures) instead of looking healthy.
+		// Whatever was read before the error stays, and is skipped as a
+		// duplicate next time.
+		try {
+			foreach ( is_array( $raw_items ) ? $raw_items : array() as $raw_item ) {
+				$this->maybe_ingest_item( $subscription_id, $source->normalize( $raw_item ) );
+			}
+		} catch ( \Throwable $e ) {
+			return $this->record_thrown_check( $subscription_id, $e );
 		}
+
+		$this->record_successful_check( $subscription_id );
 
 		// WebSub (issue #82): purely additive to the polling this method
 		// already does — never a reason to fail or skip anything above.
@@ -376,6 +398,35 @@ class Daymark_Subscription_Poller {
 		}
 
 		$subscriptions->update( $subscription_id, $fields );
+	}
+
+	/**
+	 * Record a check that ended in a thrown error instead of a result.
+	 *
+	 * The stored reason is a fixed sentence: an error's own message can hold
+	 * a server file path, and `last_error` is shown to anyone who can use
+	 * the app. The real message goes to the debug log when WP_DEBUG is on.
+	 *
+	 * @param int        $subscription_id Subscription ID.
+	 * @param \Throwable $error           What was thrown.
+	 * @return WP_Error
+	 */
+	private function record_thrown_check( int $subscription_id, \Throwable $error ): WP_Error {
+		$this->record_failed_check(
+			$subscription_id,
+			__( 'Daymark hit an unexpected error while reading this feed.', 'daymark' )
+		);
+
+		if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- Debug-only fallback logging.
+			error_log( sprintf( '[Daymark] Subscription %d threw %s: %s', $subscription_id, get_class( $error ), $error->getMessage() ) );
+		}
+
+		return new WP_Error(
+			'daymark_subscription_fetch_failed',
+			__( 'This subscription\'s feed could not be reached or parsed.', 'daymark' ),
+			array( 'status' => 502 )
+		);
 	}
 
 	/**

@@ -24,6 +24,10 @@ namespace Atmosphere {
 	// Minimal stubs for ATmosphere's public API, toggled via globals.
 	if ( ! function_exists( 'Atmosphere\\is_connected' ) ) {
 		function is_connected() {
+			if ( ! empty( $GLOBALS['daymark_test_atmo_throws'] ) ) {
+				throw new \Error( 'Call to undefined function Atmosphere\\missing_after_update()' );
+			}
+
 			return $GLOBALS['daymark_test_atmo_connected'] ?? true;
 		}
 	}
@@ -54,13 +58,32 @@ namespace {
 		}
 
 		public function tear_down(): void {
-			unset( $GLOBALS['daymark_test_atmo_connected'], $GLOBALS['daymark_test_atmo_autopub'], $GLOBALS['daymark_test_atmo_identity'] );
+			unset( $GLOBALS['daymark_test_atmo_connected'], $GLOBALS['daymark_test_atmo_autopub'], $GLOBALS['daymark_test_atmo_identity'], $GLOBALS['daymark_test_atmo_throws'] );
 			parent::tear_down();
 		}
 
 		/** Offered as a toggle when connected and auto-publishing. */
 		public function test_offered_when_autopublishing() {
 			$this->assertContains( 'atmosphere', Daymark_Publish_Helpers::controllable_ids() );
+		}
+
+		/**
+		 * An error thrown inside ATmosphere (a half-finished update of it,
+		 * say) reads as "not offered", not as a fatal error in the composer.
+		 */
+		public function test_not_offered_when_atmosphere_throws() {
+			$GLOBALS['daymark_test_atmo_throws'] = true;
+
+			$this->assertNotContains( 'atmosphere', Daymark_Publish_Helpers::controllable_ids() );
+		}
+
+		/** The note counter reads the same thrown error as "not posting to Bluesky". */
+		public function test_note_counter_survives_atmosphere_throwing() {
+			$this->assertTrue( Daymark_Note_Length::app_config()['atmosphere'] );
+
+			$GLOBALS['daymark_test_atmo_throws'] = true;
+
+			$this->assertFalse( Daymark_Note_Length::app_config()['atmosphere'] );
 		}
 
 		/** Not offered in connection-only mode (auto-publish off). */

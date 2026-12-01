@@ -76,6 +76,47 @@ class Test_Microformats extends WP_UnitTestCase {
 		$this->assertContains( 'h-entry', $classes );
 	}
 
+	/**
+	 * Other plugins and themes apply these filters too, and not always with
+	 * the values core passes. None of these may end in a fatal error.
+	 */
+	public function test_filters_hand_back_values_they_cannot_use() {
+		$this->assertNull( $this->microformats->h_entry_class( null, '', $this->daymark_id ) );
+		$this->assertSame( array( 'post' ), $this->microformats->h_entry_class( array( 'post' ) ) );
+		$this->assertSame( array( 'post' ), $this->microformats->h_entry_class( array( 'post' ), '', null ) );
+		$this->assertNull( $this->microformats->wrap_title( null, $this->daymark_id ) );
+		$this->assertNull( $this->microformats->append_entry_markup( null ) );
+		$this->assertFalse( $this->microformats->append_entry_markup( false ) );
+		$this->assertNull( ( new Daymark_Syndication_Links() )->append_links( null ) );
+	}
+
+	/** A post object where core passes an ID still finds the Mark. */
+	public function test_h_entry_class_accepts_a_post_object() {
+		$classes = $this->microformats->h_entry_class( array( 'post' ), '', get_post( $this->daymark_id ) );
+
+		$this->assertContains( 'h-entry', $classes );
+	}
+
+	/**
+	 * `the_title` applied with the title alone, as plenty of themes and
+	 * plugins do, on a Mark's own page: the registered callback must run
+	 * without the post ID rather than stop the page.
+	 */
+	public function test_the_title_applied_with_one_argument_on_a_mark_page() {
+		$this->go_to( get_permalink( $this->daymark_id ) );
+
+		$this->assertTrue( have_posts() );
+
+		while ( have_posts() ) {
+			the_post();
+
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's own filter, applied the way third-party code does.
+			$this->assertSame( 'Hello', apply_filters( 'the_title', 'Hello' ) );
+			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's own filter, applied the way third-party code does.
+			$this->assertSame( '<span class="p-name">Hello</span>', apply_filters( 'the_title', 'Hello', get_post() ) );
+		}
+	}
+
 	/** wrap_title() emits p-name for a non-note Mark on its singular main-query page. */
 	public function test_wrap_title_emits_p_name_for_non_note() {
 		$this->go_to( get_permalink( $this->daymark_id ) );
@@ -478,6 +519,23 @@ class Test_Microformats extends WP_UnitTestCase {
 	private function stub_indieweb( string $links ): void {
 		// phpcs:ignore Squiz.PHP.Eval.Discouraged -- A stand-in for another plugin's class, in a process of its own.
 		eval( 'namespace Indieweb\\Hcard; class User { public static function get_rel_me( $author_id = null ) { return ' . $links . '; } }' );
+	}
+
+	/**
+	 * An error thrown inside the IndieWeb plugin while a public page is
+	 * built means no links from it, and the author card still renders.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_author_hcard_survives_the_indieweb_plugin_throwing() {
+		$this->stub_indieweb( "( static function () { throw new \\Error( 'Call to undefined function Indieweb\\missing()' ); } )()" );
+		update_user_meta( $this->author_id, Daymark_Microformats::REL_ME_META_KEY, 'https://github.com/jp/' );
+
+		$markup = $this->microformats->render_author_hcard( $this->author_id );
+
+		$this->assertSame( 1, substr_count( $markup, 'rel="me"' ) );
+		$this->assertStringContainsString( 'https://github.com/jp/', $markup );
 	}
 
 	/**

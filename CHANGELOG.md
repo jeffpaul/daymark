@@ -46,6 +46,7 @@ can't act on them.
 
 ### Fixed
 
+- Daymark is now harder for another plugin, a theme or one bad feed to knock over. A wrong value handed to Daymark on a public page no longer stops the page with an error. A followed site whose feed can't be read no longer stops the background check for every site after it, and is flagged like any other failing site. An error inside the Webmention, ATmosphere or IndieWeb plugin no longer becomes a Daymark error. ([#656](https://github.com/jeffpaul/daymark/pull/656))
 - A page or post with the Blogroll block no longer sends a Webmention to every site you follow each time you save it. The Webmention plugin (5.12.0 and later) reads the links inside blocks, so the block now marks its links as ones not to notify. ([#651](https://github.com/jeffpaul/daymark/pull/651))
 - Push updates (WebSub) from the sites you follow now arrive. Daymark was looking for the hub's signature under the wrong header name, so it turned every push away and new posts only showed up at the next scheduled check. ([#652](https://github.com/jeffpaul/daymark/pull/652))
 - On WordPress 7.2, which redesigns the block editor's Post sidebar, "Set featured content" and the Note length row now look like the controls around them again: the button gets the same dashed blue outline as "Set featured image", and the row gets the same grey label and bold value as Status and Format. Nothing changes on WordPress 7.0 or 7.1. ([#647](https://github.com/jeffpaul/daymark/pull/647))

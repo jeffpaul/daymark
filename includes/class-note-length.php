@@ -148,9 +148,15 @@ class Daymark_Note_Length {
 	 * @return bool
 	 */
 	private static function atmosphere_auto_publishes(): bool {
-		return function_exists( 'Atmosphere\\is_connected' )
-			&& function_exists( 'Atmosphere\\is_auto_publish_enabled' )
-			&& \Atmosphere\is_connected()
-			&& \Atmosphere\is_auto_publish_enabled();
+		// An error thrown inside ATmosphere means "not posting", never a
+		// broken editor screen.
+		try {
+			return function_exists( 'Atmosphere\\is_connected' )
+				&& function_exists( 'Atmosphere\\is_auto_publish_enabled' )
+				&& \Atmosphere\is_connected()
+				&& \Atmosphere\is_auto_publish_enabled();
+		} catch ( \Throwable $e ) {
+			return false;
+		}
 	}
 }

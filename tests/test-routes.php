@@ -510,4 +510,17 @@ class Test_Routes extends WP_UnitTestCase {
 			has_action( 'init', array( Daymark_Plugin::instance()->routes, 'maybe_serve_root_touch_icon' ) )
 		);
 	}
+
+	/**
+	 * Another plugin's `template_include` filter can hand on null or false.
+	 * Daymark passes the value along instead of stopping every page with a
+	 * type error.
+	 */
+	public function test_template_filter_passes_on_a_value_that_is_not_a_path() {
+		$routes = new Daymark_Routes();
+
+		$this->assertNull( $routes->maybe_load_app_shell( null ) );
+		$this->assertFalse( $routes->maybe_load_app_shell( false ) );
+		$this->assertSame( '/theme/index.php', $routes->maybe_load_app_shell( '/theme/index.php' ) );
+	}
 }
