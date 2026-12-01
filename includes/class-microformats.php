@@ -90,12 +90,25 @@ class Daymark_Microformats {
 	 * has to be declared, or WP only ever hands this callback the first two
 	 * arguments and $post_id is never received.
 	 *
-	 * @param string[]        $classes     Existing post classes.
+	 * No parameter or return types, here or on the two filters below:
+	 * other plugins and themes apply these filters too, and a strict type
+	 * turns a wrong value from one of them (null, a post object for the
+	 * ID, a missing argument) into a fatal error on a public page with
+	 * Daymark named as the cause. A value this can't use is handed back
+	 * untouched.
+	 *
+	 * @param string[]|mixed  $classes     Existing post classes.
 	 * @param string[]|string $extra_class Extra classes passed to post_class() by the caller. Unused.
-	 * @param int             $post_id     Post ID.
-	 * @return string[]
+	 * @param int|mixed       $post_id     Post ID.
+	 * @return string[]|mixed
 	 */
-	public function h_entry_class( array $classes, $extra_class, int $post_id ): array {
+	public function h_entry_class( $classes, $extra_class = '', $post_id = 0 ) {
+		$post_id = self::filter_post_id( $post_id );
+
+		if ( ! is_array( $classes ) || 0 === $post_id ) {
+			return $classes;
+		}
+
 		if ( '1' === get_post_meta( $post_id, '_daymark_is_mark', true ) ) {
 			$classes[] = 'h-entry';
 		}
@@ -110,12 +123,18 @@ class Daymark_Microformats {
 	 * for a summary rather than a distinct name — p-summary is the correct
 	 * property there, not a second p-name for the same text.
 	 *
-	 * @param string $title   Post title.
-	 * @param int    $post_id Post ID.
-	 * @return string
+	 * `the_title` is often applied with the title alone, so the post ID is
+	 * optional here; without one there is no Mark to check and the title
+	 * is left as it is.
+	 *
+	 * @param string|mixed $title   Post title.
+	 * @param int|mixed    $post_id Post ID.
+	 * @return string|mixed
 	 */
-	public function wrap_title( string $title, int $post_id ): string {
-		if ( ! $this->is_mark_singular_main_query( $post_id ) ) {
+	public function wrap_title( $title, $post_id = 0 ) {
+		$post_id = self::filter_post_id( $post_id );
+
+		if ( ! is_string( $title ) || ! $this->is_mark_singular_main_query( $post_id ) ) {
 			return $title;
 		}
 
@@ -132,19 +151,36 @@ class Daymark_Microformats {
 	 * convention that e-content is the entry's own content, not links to
 	 * copies of it.
 	 *
-	 * @param string $content Post content.
-	 * @return string
+	 * @param string|mixed $content Post content.
+	 * @return string|mixed
 	 */
-	public function append_entry_markup( string $content ): string {
+	public function append_entry_markup( $content ) {
 		$post_id = get_the_ID();
 
-		if ( ! $post_id || ! $this->is_mark_singular_main_query( (int) $post_id ) ) {
+		if ( ! is_string( $content ) || ! $post_id || ! $this->is_mark_singular_main_query( (int) $post_id ) ) {
 			return $content;
 		}
 
 		$post_id = (int) $post_id;
 
 		return '<div class="e-content">' . $content . '</div>' . "\n" . $this->entry_metadata_markup( $post_id );
+	}
+
+	/**
+	 * The post ID a filter was handed, as an integer.
+	 *
+	 * Core passes an ID, but other code applying the same filter sometimes
+	 * passes a post object, a numeric string, or nothing.
+	 *
+	 * @param mixed $post_id What the filter passed as the post.
+	 * @return int The post ID, or 0 when there isn't one.
+	 */
+	private static function filter_post_id( $post_id ): int {
+		if ( $post_id instanceof WP_Post ) {
+			return (int) $post_id->ID;
+		}
+
+		return is_numeric( $post_id ) ? absint( $post_id ) : 0;
 	}
 
 	/**
@@ -506,7 +542,14 @@ class Daymark_Microformats {
 			return array();
 		}
 
-		$list  = call_user_func( array( 'Indieweb\\Hcard\\User', 'get_rel_me' ), $author_id );
+		// This runs while a public page is built, so an error thrown inside
+		// the IndieWeb plugin means "no links from it", never a broken page.
+		try {
+			$list = call_user_func( array( 'Indieweb\\Hcard\\User', 'get_rel_me' ), $author_id );
+		} catch ( \Throwable $e ) {
+			$list = array();
+		}
+
 		$links = array();
 
 		foreach ( is_array( $list ) ? $list : array() as $label => $url ) {

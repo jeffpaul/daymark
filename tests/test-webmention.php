@@ -448,4 +448,38 @@ class Test_Webmention extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( '<', $comments[0]->comment_author );
 		$this->assertStringContainsString( 'Mallory', $comments[0]->comment_author );
 	}
+
+	/**
+	 * An error thrown inside the Webmention plugin's own sender is a send to
+	 * try again, not the end of the background job that called it.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_send_one_survives_the_webmention_plugin_throwing() {
+		// phpcs:ignore Squiz.PHP.Eval.Discouraged -- A stand-in for another plugin's function, in a process of its own.
+		eval( 'function send_webmention( $source, $target ) { throw new \Error( "Call to undefined function Webmention\\\\missing_after_update()" ); }' );
+
+		$filter = static function ( $value ) {
+			$value   = (array) $value;
+			$value[] = 'webmention/webmention.php';
+
+			return $value;
+		};
+		add_filter( 'option_active_plugins', $filter );
+		$dir = WP_PLUGIN_DIR . '/webmention';
+		wp_mkdir_p( $dir );
+		file_put_contents( $dir . '/webmention.php', "<?php\n/**\n * Plugin Name: Fake Webmention\n */\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- Test fixture.
+		wp_clean_plugins_cache( false );
+
+		try {
+			$this->assertFalse( Daymark_Webmention::builtin_active() );
+			$this->assertSame( 'retry', Daymark_Webmention::send_one( home_url( '/?daymark_follow=abc' ), 'https://friend.example/' ) );
+		} finally {
+			remove_filter( 'option_active_plugins', $filter );
+			wp_delete_file( $dir . '/webmention.php' );
+			rmdir( $dir ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir -- Test fixture.
+			wp_clean_plugins_cache( false );
+		}
+	}
 }

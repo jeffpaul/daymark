@@ -225,6 +225,25 @@ folder, so a symlinked plugin's scripts and styles never load.
   entry "What does my site send to the sites I follow?". They are split
   because wordpress.org shows only 2,500 words of the Description; the
   Plugin Check job fails when either section outgrows its limit.
+- **Don't let other code's mistakes become Daymark's fatal error.** WordPress
+  emails the site owner about a fatal error and names the plugin whose file
+  it happened in. Two rules keep that from being Daymark for something
+  another plugin or theme did:
+  - A callback on a filter that other code also applies (`the_content`,
+    `the_title`, `template_include`, and so on) takes its values without
+    parameter or return types, gives each later argument a default, and hands
+    back unchanged anything it can't use. A strict type turns another
+    plugin's `null`, or a filter applied with fewer arguments, into a
+    `TypeError` on a public page.
+  - A call into another plugin sits behind a `function_exists()` or
+    `class_exists()` check **and** inside `try`/`catch ( \Throwable )`, with a
+    sensible "not available" result. The existence check alone doesn't cover
+    a plugin that is mid-update or broken inside.
+
+  The same goes for a background job that works through a list: one item
+  that throws is that item's failure, recorded where the person can see it,
+  and the rest of the list still runs. See the "Fatal-error containment"
+  decision row.
 - **Rate-limit expensive endpoints.** AI calls, publish, autosave, and manual
   sync actions go through `Daymark_Rate_Limiter` (see `rate_limit()` in the
   REST controller); a new expensive endpoint should, too. Composer autosave
