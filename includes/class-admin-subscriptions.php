@@ -1383,14 +1383,15 @@ class Daymark_Admin_Subscriptions {
 		$pending = 'subscribed_pending' === $notice;
 
 		if ( $count > 1 ) {
-			$message = sprintf(
-				$pending
-					/* translators: %d: number of feeds subscribed whose first fetch didn't complete. */
-					? __( 'Subscribed to %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' )
-					/* translators: %d: number of feeds subscribed. */
-					: __( 'Subscribed to %d feeds. New posts will start appearing in the Timeline.', 'daymark' ),
-				$count
-			);
+			if ( $pending ) {
+				/* translators: %d: number of feeds subscribed whose first fetch didn't complete. */
+				$template = __( 'Subscribed to %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' );
+			} else {
+				/* translators: %d: number of feeds subscribed. */
+				$template = __( 'Subscribed to %d feeds. New posts will start appearing in the Timeline.', 'daymark' );
+			}
+
+			$message = sprintf( $template, $count );
 		} elseif ( $pending ) {
 			$message = __( 'Subscribed, but the first fetch didn\'t complete — its posts will appear once the next automatic check succeeds.', 'daymark' );
 		} else {
@@ -1420,14 +1421,15 @@ class Daymark_Admin_Subscriptions {
 		$pending = 'feeds_added_pending' === $notice;
 
 		if ( $count > 1 ) {
-			$message = sprintf(
-				$pending
-					/* translators: %d: number of feeds added whose first fetch didn't complete. */
-					? __( 'Added %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' )
-					/* translators: %d: number of feeds added. */
-					: __( 'Added %d feeds. New posts from them will start appearing in the Timeline.', 'daymark' ),
-				$count
-			);
+			if ( $pending ) {
+				/* translators: %d: number of feeds added whose first fetch didn't complete. */
+				$template = __( 'Added %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' );
+			} else {
+				/* translators: %d: number of feeds added. */
+				$template = __( 'Added %d feeds. New posts from them will start appearing in the Timeline.', 'daymark' );
+			}
+
+			$message = sprintf( $template, $count );
 		} elseif ( $pending ) {
 			$message = __( 'Added a feed, but its first fetch didn\'t complete — its posts will appear once the next automatic check succeeds.', 'daymark' );
 		} else {
@@ -1524,15 +1526,15 @@ class Daymark_Admin_Subscriptions {
 		$removed = $this->resolve_notice_removed_count();
 		$pending = 'feeds_updated_pending' === $notice;
 
-		$message = sprintf(
-			$pending
-				/* translators: 1: number of feeds added, whose first fetch didn't complete. 2: number of feeds removed. */
-				? __( 'Updated this site\'s feeds: added %1$d (their first fetch didn\'t complete — new posts will appear once the next automatic check succeeds), removed %2$d — the removed feeds\' previously loaded posts have been removed too.', 'daymark' )
-				/* translators: 1: number of feeds added. 2: number of feeds removed. */
-				: __( 'Updated this site\'s feeds: added %1$d, removed %2$d — the removed feeds\' previously loaded posts have been removed too.', 'daymark' ),
-			$added,
-			$removed
-		);
+		if ( $pending ) {
+			/* translators: 1: number of feeds added, whose first fetch didn't complete. 2: number of feeds removed. */
+			$template = __( 'Updated this site\'s feeds: added %1$d (their first fetch didn\'t complete — new posts will appear once the next automatic check succeeds), removed %2$d — the removed feeds\' previously loaded posts have been removed too.', 'daymark' );
+		} else {
+			/* translators: 1: number of feeds added. 2: number of feeds removed. */
+			$template = __( 'Updated this site\'s feeds: added %1$d, removed %2$d — the removed feeds\' previously loaded posts have been removed too.', 'daymark' );
+		}
+
+		$message = sprintf( $template, $added, $removed );
 
 		printf(
 			'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
@@ -1583,20 +1585,17 @@ class Daymark_Admin_Subscriptions {
 			}
 		}
 
+		if ( $partial ) {
+			/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. "Import from a Microsub server" is a heading on the same screen. */
+			$template = __( 'Imported so far: %1$d subscribed, %2$d already subscribed, %3$d failed. The rest are waiting under "Import from a Microsub server" below.', 'daymark' );
+		} else {
+			/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. */
+			$template = __( 'Import complete: %1$d subscribed, %2$d already subscribed, %3$d failed.', 'daymark' );
+		}
+
 		printf(
 			'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-			esc_html(
-				sprintf(
-					$partial
-						/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. "Import from a Microsub server" is a heading on the same screen. */
-						? __( 'Imported so far: %1$d subscribed, %2$d already subscribed, %3$d failed. The rest are waiting under "Import from a Microsub server" below.', 'daymark' )
-						/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. */
-						: __( 'Import complete: %1$d subscribed, %2$d already subscribed, %3$d failed.', 'daymark' ),
-					$counts['subscribed'],
-					$counts['duplicate'],
-					$counts['failed']
-				)
-			)
+			esc_html( sprintf( $template, $counts['subscribed'], $counts['duplicate'], $counts['failed'] ) )
 		);
 
 		if ( empty( $results ) ) {

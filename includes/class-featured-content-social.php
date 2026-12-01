@@ -177,11 +177,13 @@ class Daymark_Featured_Content_Social {
 			return '';
 		}
 
-		return '' !== $author
+		if ( '' !== $author ) {
 			/* translators: 1: quoted text, 2: the quote's author. */
-			? sprintf( __( '“%1$s” — %2$s', 'daymark' ), $text, $author )
-			/* translators: %s: quoted text. */
-			: sprintf( __( '“%s”', 'daymark' ), $text );
+			return sprintf( __( '“%1$s” — %2$s', 'daymark' ), $text, $author );
+		}
+
+		/* translators: %s: quoted text. */
+		return sprintf( __( '“%s”', 'daymark' ), $text );
 	}
 
 	/**
