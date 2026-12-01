@@ -190,6 +190,11 @@ account. Some scenarios exercise the *connected* connector path against a
 stubbed AT Protocol API — see the setup notes at the top of
 `tests/e2e/daymark.spec.js` for the fixtures and options involved.
 
+If the site is served by `wp server` (as CI does), copy the plugin into
+`wp-content/plugins/daymark` rather than symlinking it. Since WP-CLI 3.0,
+`wp server` answers 404 for a file whose real path is outside the site's
+folder, so a symlinked plugin's scripts and styles never load.
+
 ## Coding standards and conventions
 
 - **WordPress Coding Standards** for all PHP (enforced via PHPCS).
