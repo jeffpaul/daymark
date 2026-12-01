@@ -693,12 +693,16 @@ class Daymark_Publisher {
 			$host   = (string) wp_parse_url( $repost_of, PHP_URL_HOST );
 			$author = sanitize_text_field( (string) ( $data['reblog_author'] ?? '' ) );
 
+			if ( '' !== $author && '' !== $host ) {
+				/* translators: 1: author name, 2: site, e.g. example.com */
+				$source = sprintf( __( '%1$s, %2$s', 'daymark' ), $author, $host );
+			} else {
+				$source = '' !== $author ? $author : $host;
+			}
+
 			$reblog = array(
 				'url'    => $repost_of,
-				'source' => '' !== $author && '' !== $host
-					/* translators: 1: author name, 2: site, e.g. example.com */
-					? sprintf( __( '%1$s, %2$s', 'daymark' ), $author, $host )
-					: ( '' !== $author ? $author : $host ),
+				'source' => $source,
 			);
 		}
 

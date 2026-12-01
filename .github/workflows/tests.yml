@@ -357,10 +357,15 @@ jobs:
           # /daymark and the section pages need pretty permalinks in a browser.
           wp rewrite structure '/%postname%/' --path=/tmp/wp
 
-      - name: Link and activate the plugin
+      # Copied in, not symlinked: since WP-CLI 3.0, `wp server` answers 404
+      # for any file whose real path is outside the site's folder, so a
+      # symlinked plugin's scripts and styles never load and nearly every
+      # test fails. The copy is taken before `npm ci`, so it holds only
+      # the checkout. The tests themselves still run from the checkout.
+      - name: Copy in and activate the plugin
         if: needs.changes.outputs.code == 'true'
         run: |
-          ln -s "$GITHUB_WORKSPACE" /tmp/wp/wp-content/plugins/daymark
+          cp -R "$GITHUB_WORKSPACE" /tmp/wp/wp-content/plugins/daymark
           wp plugin activate daymark --path=/tmp/wp
           wp rewrite flush --path=/tmp/wp
 
