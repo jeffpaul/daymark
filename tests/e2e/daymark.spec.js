@@ -6089,7 +6089,11 @@ test('header home-link points home, and Home shows the Timeline feed', async ({ 
 	await expect(home).toHaveText('Daymark');
 	const homeImg = home.locator('img');
 	await expect(homeImg).toBeVisible();
-	expect(await homeImg.getAttribute('width')).toBe('22');
+	// Drawn at 32 points: at 22 the logo read as tiny on a phone, since
+	// the icon file keeps a clear margin around its tile.
+	const homeImgBox = await homeImg.boundingBox();
+	expect(homeImgBox.width).toBe(32);
+	expect(homeImgBox.height).toBe(32);
 	expect(await home.getAttribute('href')).toContain('#home');
 
 	await expect(page.locator('#daymark-recent-heading')).toHaveText('Timeline');
@@ -6286,6 +6290,7 @@ test('Explore, Notifications, and Me headers carry the Daymark icon, and Notific
 
 	await page.goto('/daymark#home');
 	const homeIconBox = await page.locator('.daymark-homelink__icon').boundingBox();
+	const homeBarBox = await page.locator('header.daymark-topbar').boundingBox();
 	await expect(page.locator('header.daymark-topbar a[href="#notifications"]')).toHaveCount(0);
 
 	for (const hash of ['#explore', '#notifications', '#me']) {
@@ -6296,7 +6301,6 @@ test('Explore, Notifications, and Me headers carry the Daymark icon, and Notific
 		await expect(homeIcon).toHaveClass(/daymark-iconbtn--plain/);
 		const homeIconImg = homeIcon.locator('img');
 		await expect(homeIconImg).toBeVisible();
-		expect(await homeIconImg.getAttribute('width')).toBe('22');
 
 		// A regression here (issue #276) is invisible to a class/attribute
 		// check alone — the icon *graphic* itself has to start at the same x
@@ -6308,6 +6312,16 @@ test('Explore, Notifications, and Me headers carry the Daymark icon, and Notific
 		// regression this test exists to catch.
 		const iconBox = await homeIconImg.boundingBox();
 		expect(Math.abs(iconBox.x - homeIconBox.x)).toBeLessThanOrEqual(2);
+
+		// The logo is the same size and sits at the same height as on
+		// Home, in a header of the same height. Home's logo shares a line
+		// with the word "Daymark", and a logo taller than those letters
+		// once made that line, and so Home's header alone, 3px taller.
+		expect(iconBox.width).toBe(homeIconBox.width);
+		expect(iconBox.height).toBe(homeIconBox.height);
+		expect(Math.abs(iconBox.y - homeIconBox.y)).toBeLessThanOrEqual(1);
+		const barBox = await page.locator('header.daymark-topbar').boundingBox();
+		expect(Math.abs(barBox.height - homeBarBox.height)).toBeLessThanOrEqual(1);
 
 		await expect(page.locator('header.daymark-topbar a[href="#notifications"]')).toHaveCount(0);
 		await expect(page.locator('.daymark-bottomnav a[href="#notifications"]')).toHaveCount(1);
