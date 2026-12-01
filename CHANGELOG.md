@@ -43,14 +43,17 @@ can't act on them.
 
 ### Fixed
 
+- A page or post with the Blogroll block no longer sends a Webmention to every site you follow each time you save it. The Webmention plugin (5.12.0 and later) reads the links inside blocks, so the block now marks its links as ones not to notify. ([#651](https://github.com/jeffpaul/daymark/pull/651))
+- Push updates (WebSub) from the sites you follow now arrive. Daymark was looking for the hub's signature under the wrong header name, so it turned every push away and new posts only showed up at the next scheduled check. ([#652](https://github.com/jeffpaul/daymark/pull/652))
 - On WordPress 7.2, which redesigns the block editor's Post sidebar, "Set featured content" and the Note length row now look like the controls around them again: the button gets the same dashed blue outline as "Set featured image", and the row gets the same grey label and bold value as Status and Format. Nothing changes on WordPress 7.0 or 7.1. ([#647](https://github.com/jeffpaul/daymark/pull/647))
-- With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should. ([#645](https://github.com/jeffpaul/daymark/pull/645))
+- With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should. ([#645](https://github.com/jeffpaul/daymark/pull/645), [#649](https://github.com/jeffpaul/daymark/pull/649))
 - Daymark's page on wordpress.org no longer cuts off its description and its changelog. Both were longer than wordpress.org shows, so the list of outside services stopped partway through and the changelog stopped inside an older release. The details of what your site sends to sites you follow now sit in the FAQ, and the changelog lists the three most recent releases. ([#630](https://github.com/jeffpaul/daymark/pull/630))
 - Following a site now finds its feed when the page writes its feed link without quotes, as many speed-optimized sites do. Before, Daymark could miss it. A feed link the site has commented out is no longer offered. ([#644](https://github.com/jeffpaul/daymark/pull/644))
 
 ### Developer
 
 - Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit. ([#630](https://github.com/jeffpaul/daymark/pull/630))
+- The translation check and the browser tests on pull requests pass again. Both began failing on every pull request with WP-CLI 3.0: it stopped reading twelve of the notes that explain a placeholder to translators, and its test web server stopped serving a plugin that is linked into the site. Each note now sits directly above its text, and the browser tests copy the plugin in. ([#655](https://github.com/jeffpaul/daymark/pull/655))
 
 ## [0.23.0] - 2026-11-19
 

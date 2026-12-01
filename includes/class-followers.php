@@ -434,9 +434,11 @@ class Daymark_Followers {
 		$host   = (string) wp_parse_url( $target, PHP_URL_HOST );
 		$name   = get_bloginfo( 'name' );
 
+		/* translators: %s: the followed site's host name. */
+		$title = sprintf( __( 'Following %s', 'daymark' ), $host );
+
 		return '<!doctype html><html><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow">'
-			/* translators: %s: the followed site's host name. */
-			. '<title>' . esc_html( sprintf( __( 'Following %s', 'daymark' ), $host ) ) . '</title></head><body>'
+			. '<title>' . esc_html( $title ) . '</title></head><body>'
 			. '<div class="h-entry"><p>'
 			. '<a class="p-author h-card" href="' . esc_url( home_url( '/' ) ) . '">' . esc_html( $name ) . '</a> '
 			. esc_html__( 'follows', 'daymark' ) . ' '
