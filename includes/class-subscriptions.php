@@ -28,7 +28,7 @@ class Daymark_Subscriptions {
 	 *
 	 * @var string
 	 */
-	private const DB_VERSION = '1.4.0';
+	private const DB_VERSION = '1.5.0';
 
 	/**
 	 * Option name storing the currently installed schema version.
@@ -139,6 +139,10 @@ class Daymark_Subscriptions {
 	 * HMAC secret the hub echoes signed content deliveries with; it is
 	 * never exposed outside this table.
 	 *
+	 * `websub_topic` (added in 1.5.0) is the address the hub was asked for
+	 * when it isn't `feed_url`: the feed's own `rel="self"` link. Empty
+	 * means the topic is `feed_url`.
+	 *
 	 * `favorited_at` (added in 1.4.0) is when the site was starred as a
 	 * favorite, or NULL when it isn't one. A favorite is checked hourly and
 	 * sends a push for each new post published after it was starred (see
@@ -171,6 +175,7 @@ class Daymark_Subscriptions {
 			websub_status varchar(20) NOT NULL DEFAULT 'none',
 			websub_lease_expires_at datetime DEFAULT NULL,
 			websub_secret varchar(64) NOT NULL DEFAULT '',
+			websub_topic varchar(255) NOT NULL DEFAULT '',
 			favorited_at datetime DEFAULT NULL,
 			created_at datetime NOT NULL,
 			PRIMARY KEY  (id),
@@ -1287,7 +1292,8 @@ class Daymark_Subscriptions {
 	 * Recognized `$fields` keys: `status`, `consecutive_failure_count`,
 	 * `last_checked_at`, `last_manual_refresh_at`, `site_title`,
 	 * `feed_title`, `site_icon_url`, `last_error`, `websub_hub_url`,
-	 * `websub_status`, `websub_lease_expires_at`, `websub_secret`. Not
+	 * `websub_status`, `websub_lease_expires_at`, `websub_secret`,
+	 * `websub_topic`. Not
 	 * `feed_url`/`source_type` — those were only ever written by the now-
 	 * removed switch_source() (issue #334 replaced its in-place single-feed
 	 * replace with an additive, checkbox-based subscribe-to-more-feeds model
@@ -1374,6 +1380,15 @@ class Daymark_Subscriptions {
 			// an input's length blindly against a fixed-width column.
 			$data['websub_secret'] = substr( sanitize_text_field( (string) $fields['websub_secret'] ), 0, 64 );
 			$format[]              = '%s';
+		}
+
+		if ( array_key_exists( 'websub_topic', $fields ) ) {
+			$topic = esc_url_raw( (string) $fields['websub_topic'] );
+
+			// An address too long for the column is dropped, not cut: a cut
+			// address would never match the one the hub sends back.
+			$data['websub_topic'] = strlen( $topic ) <= 255 ? $topic : '';
+			$format[]             = '%s';
 		}
 
 		if ( empty( $data ) ) {

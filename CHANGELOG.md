@@ -24,6 +24,7 @@ can't act on them.
 
 - The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - The Bookmarks button on Explore now shows how many posts you have saved, in a small bubble on its corner, so you can tell at a glance there is something to come back to. With nothing saved, it shows nothing. ([#636](https://github.com/jeffpaul/daymark/pull/636))
+- The Connections card on the Me screen has a new row about instant updates. With the WebSub plugin active, it says the people who follow your site get your Marks right away. Without it, the row leads to the plugin's new card on Settings -> Daymark -> Connectors, so they don't have to wait for their reader's next check. ([#653](https://github.com/jeffpaul/daymark/pull/653))
 - You can try Daymark before installing it: the Live Preview button on its wordpress.org page opens a throwaway site in your browser, with sample Marks already posted and four sites already followed. ([#633](https://github.com/jeffpaul/daymark/pull/633))
 - An AI agent you connect to your site can now use Daymark for you. You can ask it to post a Mark (saved as a draft unless you ask it to publish), catch you up on what the sites you follow have posted, tell you who responded to your Marks, or follow a site. It works through WordPress's Abilities API, with your own sign-in, and can do no more than you can. ([#643](https://github.com/jeffpaul/daymark/pull/643))
 - The FAQ has a new entry, "Does Daymark label what AI writes?". It says what Daymark shows you about AI suggestions, that it adds no AI label to your published posts, and that labeling them where a law such as the EU AI Act asks for it is up to you as the publisher. ([#646](https://github.com/jeffpaul/daymark/pull/646))
@@ -36,6 +37,8 @@ can't act on them.
 - On Explore, Look back now sits just above the People row, so your own memories are the first thing under the search box (and under your recent searches, when you have any) without scrolling past People and Your tags. ([#637](https://github.com/jeffpaul/daymark/pull/637))
 - Pictures on Timeline, Search and Bookmarks cards, and pictures inside a post you open, now load as you scroll toward them instead of all at once, so a long feed opens faster and uses less mobile data. They start loading about three screens ahead of where you are, and the next page of the Timeline is fetched before you reach the end, so scrolling stays smooth. ([#644](https://github.com/jeffpaul/daymark/pull/644))
 - Pictures from the WordPress sites you follow now load at a size that fits your screen instead of the full-size original. A photo straight off a camera took over 100 MB of memory to show on one card, enough for a few of them to slow a phone or a laptop down. Posts already on your Timeline keep the picture they have. ([#648](https://github.com/jeffpaul/daymark/pull/648))
+- With the IndieWeb plugin active, Daymark now publishes every profile link you keep in that plugin's fields as rel="me" next to your Marks, not only the one link from Daymark's own field. Daymark's field leaves your profile screen unless it holds a link the IndieWeb plugin doesn't. ([#653](https://github.com/jeffpaul/daymark/pull/653))
+- When a site you follow names its feed's own address, Daymark now asks the site's hub for push updates under that address, as the WebSub standard says to. Some hubs turn away any other address. ([#653](https://github.com/jeffpaul/daymark/pull/653))
 
 ### Removed
 
@@ -43,13 +46,17 @@ can't act on them.
 
 ### Fixed
 
+- A page or post with the Blogroll block no longer sends a Webmention to every site you follow each time you save it. The Webmention plugin (5.12.0 and later) reads the links inside blocks, so the block now marks its links as ones not to notify. ([#651](https://github.com/jeffpaul/daymark/pull/651))
+- Push updates (WebSub) from the sites you follow now arrive. Daymark was looking for the hub's signature under the wrong header name, so it turned every push away and new posts only showed up at the next scheduled check. ([#652](https://github.com/jeffpaul/daymark/pull/652))
 - On WordPress 7.2, which redesigns the block editor's Post sidebar, "Set featured content" and the Note length row now look like the controls around them again: the button gets the same dashed blue outline as "Set featured image", and the row gets the same grey label and bold value as Status and Format. Nothing changes on WordPress 7.0 or 7.1. ([#647](https://github.com/jeffpaul/daymark/pull/647))
+- With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should. ([#645](https://github.com/jeffpaul/daymark/pull/645), [#649](https://github.com/jeffpaul/daymark/pull/649))
 - Daymark's page on wordpress.org no longer cuts off its description and its changelog. Both were longer than wordpress.org shows, so the list of outside services stopped partway through and the changelog stopped inside an older release. The details of what your site sends to sites you follow now sit in the FAQ, and the changelog lists the three most recent releases. ([#630](https://github.com/jeffpaul/daymark/pull/630))
 - Following a site now finds its feed when the page writes its feed link without quotes, as many speed-optimized sites do. Before, Daymark could miss it. A feed link the site has commented out is no longer offered. ([#644](https://github.com/jeffpaul/daymark/pull/644))
 
 ### Developer
 
 - Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit. ([#630](https://github.com/jeffpaul/daymark/pull/630))
+- The translation check and the browser tests on pull requests pass again. Both began failing on every pull request with WP-CLI 3.0: it stopped reading twelve of the notes that explain a placeholder to translators, and its test web server stopped serving a plugin that is linked into the site. Each note now sits directly above its text, and the browser tests copy the plugin in. ([#655](https://github.com/jeffpaul/daymark/pull/655))
 
 ## [0.23.0] - 2026-11-19
 

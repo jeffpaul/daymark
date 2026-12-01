@@ -220,7 +220,7 @@ XML;
 		$signature = 'sha256=' . hash_hmac( 'sha256', $body, $secret );
 
 		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
-		$request->set_header( 'X-Hub-Signature-256', $signature );
+		$request->set_header( 'X-Hub-Signature', $signature );
 		$request->set_body( $body );
 
 		$response = rest_do_request( $request );
@@ -239,6 +239,107 @@ XML;
 		$this->assertSame( 'A Post', $posts[0]->post_title );
 	}
 
+	/**
+	 * The WebSub spec lets a hub sign with sha1, sha256, sha384 or sha512,
+	 * always in the `X-Hub-Signature` header.
+	 *
+	 * @dataProvider data_signature_methods
+	 *
+	 * @param string $method Hash method the hub signs with.
+	 */
+	public function test_post_accepts_each_signature_method_the_spec_allows( string $method ) {
+		$id   = $this->create_subscription(
+			array(
+				'websub_status' => 'verified',
+				'websub_secret' => 'a-shared-secret',
+			)
+		);
+		$body = $this->rss_with_one_item();
+
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
+		$request->set_header( 'X-Hub-Signature', $method . '=' . hash_hmac( $method, $body, 'a-shared-secret' ) );
+		$request->set_body( $body );
+
+		$this->assertSame( 202, rest_do_request( $request )->get_status() );
+	}
+
+	/**
+	 * Data provider: the four signature methods in the WebSub spec.
+	 *
+	 * @return array<string, array<int, string>>
+	 */
+	public function data_signature_methods(): array {
+		return array(
+			'sha1'   => array( 'sha1' ),
+			'sha256' => array( 'sha256' ),
+			'sha384' => array( 'sha384' ),
+			'sha512' => array( 'sha512' ),
+		);
+	}
+
+	public function test_post_accepts_an_upper_case_signature() {
+		$id   = $this->create_subscription(
+			array(
+				'websub_status' => 'verified',
+				'websub_secret' => 'a-shared-secret',
+			)
+		);
+		$body = $this->rss_with_one_item();
+
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
+		$request->set_header( 'X-Hub-Signature', 'SHA256=' . strtoupper( hash_hmac( 'sha256', $body, 'a-shared-secret' ) ) );
+		$request->set_body( $body );
+
+		$this->assertSame( 202, rest_do_request( $request )->get_status() );
+	}
+
+	public function test_post_still_accepts_the_256_header_when_it_is_the_only_one() {
+		$id   = $this->create_subscription(
+			array(
+				'websub_status' => 'verified',
+				'websub_secret' => 'a-shared-secret',
+			)
+		);
+		$body = $this->rss_with_one_item();
+
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
+		$request->set_header( 'X-Hub-Signature-256', 'sha256=' . hash_hmac( 'sha256', $body, 'a-shared-secret' ) );
+		$request->set_body( $body );
+
+		$this->assertSame( 202, rest_do_request( $request )->get_status() );
+	}
+
+	public function test_post_with_an_unknown_signature_method_is_rejected() {
+		$id   = $this->create_subscription(
+			array(
+				'websub_status' => 'verified',
+				'websub_secret' => 'a-shared-secret',
+			)
+		);
+		$body = $this->rss_with_one_item();
+
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
+		$request->set_header( 'X-Hub-Signature', 'md5=' . hash_hmac( 'md5', $body, 'a-shared-secret' ) );
+		$request->set_body( $body );
+
+		$this->assertSame( 403, rest_do_request( $request )->get_status() );
+	}
+
+	public function test_post_with_no_signature_is_rejected() {
+		$id   = $this->create_subscription(
+			array(
+				'websub_status' => 'verified',
+				'websub_secret' => 'a-shared-secret',
+			)
+		);
+		$body = $this->rss_with_one_item();
+
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
+		$request->set_body( $body );
+
+		$this->assertSame( 403, rest_do_request( $request )->get_status() );
+	}
+
 	public function test_post_with_invalid_signature_is_rejected_and_nothing_ingested() {
 		$id = $this->create_subscription(
 			array(
@@ -250,7 +351,7 @@ XML;
 		$body = $this->rss_with_one_item();
 
 		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
-		$request->set_header( 'X-Hub-Signature-256', 'sha256=' . hash_hmac( 'sha256', $body, 'the-wrong-secret' ) );
+		$request->set_header( 'X-Hub-Signature', 'sha256=' . hash_hmac( 'sha256', $body, 'the-wrong-secret' ) );
 		$request->set_body( $body );
 
 		$response = rest_do_request( $request );
@@ -279,11 +380,25 @@ XML;
 		$body = $this->rss_with_one_item();
 
 		$request = new WP_REST_Request( 'POST', '/daymark/v1/websub/' . $id );
-		$request->set_header( 'X-Hub-Signature-256', 'sha256=' . hash_hmac( 'sha256', $body, 'a-shared-secret' ) );
+		$request->set_header( 'X-Hub-Signature', 'sha256=' . hash_hmac( 'sha256', $body, 'a-shared-secret' ) );
 		$request->set_body( $body );
 
 		$response = rest_do_request( $request );
 
 		$this->assertSame( 404, $response->get_status() );
+	}
+
+	/** A hub verifying the feed's self address is answered; the feed URL no longer is. */
+	public function test_verification_matches_the_topic_the_hub_was_asked_for() {
+		$id = $this->create_subscription(
+			array(
+				'websub_status' => 'pending',
+				'websub_secret' => 'a-stored-secret',
+				'websub_topic'  => 'https://feeds.example.net/example',
+			)
+		);
+
+		$this->assertSame( 404, rest_do_request( $this->verification_request( $id ) )->get_status() );
+		$this->assertSame( 200, rest_do_request( $this->verification_request( $id, null, 'a-stored-secret', 'https://feeds.example.net/example' ) )->get_status() );
 	}
 }

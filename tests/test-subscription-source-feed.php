@@ -1221,4 +1221,20 @@ XML;
 		$this->assertCount( 1, $variants );
 		$this->assertSame( 'en', $variants[0]['language'] );
 	}
+
+	/** The feed's own rel="self" address is read alongside its hub. */
+	public function test_reads_the_feeds_self_address() {
+		$source = new Daymark_Subscription_Source_Feed();
+		$body   = '<?xml version="1.0" encoding="UTF-8"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>Example</title><link>https://example.com/</link>'
+			. '<atom:link rel="self" type="application/rss+xml" href="https://feeds.example.net/example" /><atom:link rel="hub" href="https://hub.example.com/" />'
+			. '<item><title>A Post</title><link>https://example.com/a-post/</link><guid>https://example.com/a-post/</guid></item></channel></rss>';
+
+		$this->assertIsArray( $source->parse_raw_feed_body( $body ) );
+		$this->assertSame( 'https://hub.example.com/', $source->get_last_hub_url() );
+		$this->assertSame( 'https://feeds.example.net/example', $source->get_last_self_url() );
+
+		// A feed that names none leaves it empty.
+		$this->assertIsArray( $source->parse_raw_feed_body( str_replace( 'rel="self"', 'rel="alternate"', $body ) ) );
+		$this->assertSame( '', $source->get_last_self_url() );
+	}
 }

@@ -6791,12 +6791,25 @@ test('Me lists your connections, and Following opens a page of the sites you fol
 		});
 		return res.json();
 	});
-	expect(Object.keys(answer)).toEqual(['site', 'sharing', 'sharing_url', 'following']);
+	expect(Object.keys(answer)).toEqual(['site', 'sharing', 'sharing_url', 'push', 'following']);
 	await expect(site).toHaveAttribute('href', answer.site.url);
 	await expect(site.locator('.daymark-meconn__detail')).toHaveText(answer.site.address);
 	await expect(list.locator('[data-conn^="helper-"], [data-conn^="connector-"], [data-conn="activitypub"]')).toHaveCount(
 		answer.sharing.length
 	);
+
+	// Instant updates for followers: on with the WebSub plugin, and without
+	// it a way to the plugin for someone who can add it.
+	if (answer.push.active) {
+		await expect(list.locator('[data-conn="push"] .daymark-meconn__name')).toHaveText('Instant updates');
+	} else {
+		const pushSetup = list.locator('[data-conn="push-setup"]');
+		await expect(pushSetup).toHaveCount(answer.push.url ? 1 : 0);
+		if (answer.push.url) {
+			await expect(pushSetup).toHaveAttribute('href', /#daymark-connector-websub$/);
+			await expect(pushSetup.locator('.daymark-meconn__detail')).toHaveText('Add the WebSub plugin');
+		}
+	}
 
 	const following = list.locator('[data-conn="following"]');
 	await expect(following.locator('.daymark-meconn__detail')).toHaveText(`${sites.length} sites`);

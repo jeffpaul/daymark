@@ -320,7 +320,8 @@ class Daymark_Subscription_Poller {
 			Daymark_Plugin::instance()->websub_subscriber->maybe_subscribe(
 				$subscription_id,
 				(string) $subscription['feed_url'],
-				$source->get_last_hub_url()
+				$source->get_last_hub_url(),
+				$source->get_last_self_url()
 			);
 		}
 

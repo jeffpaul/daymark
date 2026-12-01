@@ -220,7 +220,7 @@ class Test_Connections extends WP_UnitTestCase {
 		$data = $response->get_data();
 		// No notifications count: the Notifications tab in the bottom bar
 		// shows what is new, so the card has no row for it.
-		$this->assertSame( array( 'site', 'sharing', 'sharing_url', 'following' ), array_keys( $data ) );
+		$this->assertSame( array( 'site', 'sharing', 'sharing_url', 'push', 'following' ), array_keys( $data ) );
 		$this->assertSame( 1, $data['following']['count'] );
 		$this->assertIsArray( $data['sharing'] );
 	}
@@ -232,5 +232,32 @@ class Test_Connections extends WP_UnitTestCase {
 
 		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
 		$this->assertSame( 403, $this->rest_get_connections()->get_status() );
+	}
+
+	/** Without the WebSub plugin, only someone who can open Settings gets the way to it. */
+	public function test_push_row_offers_websub_to_those_who_can_add_it() {
+		$summary = Daymark_Connections::summary();
+
+		$this->assertFalse( $summary['push']['active'] );
+		$this->assertSame( '', $summary['push']['url'] );
+
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$summary = Daymark_Connections::summary();
+
+		$this->assertFalse( $summary['push']['active'] );
+		$this->assertStringEndsWith( '#daymark-connector-websub', $summary['push']['url'] );
+	}
+
+	/**
+	 * With the WebSub plugin active, the card says followers hear right away.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_push_row_is_active_with_the_websub_plugin() {
+		define( 'PUBSUBHUBBUB_VERSION', '4.1.0' );
+
+		$this->assertTrue( Daymark_Connections::summary()['push']['active'] );
 	}
 }

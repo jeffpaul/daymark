@@ -190,6 +190,11 @@ account. Some scenarios exercise the *connected* connector path against a
 stubbed AT Protocol API — see the setup notes at the top of
 `tests/e2e/daymark.spec.js` for the fixtures and options involved.
 
+If the site is served by `wp server` (as CI does), copy the plugin into
+`wp-content/plugins/daymark` rather than symlinking it. Since WP-CLI 3.0,
+`wp server` answers 404 for a file whose real path is outside the site's
+folder, so a symlinked plugin's scripts and styles never load.
+
 ## Coding standards and conventions
 
 - **WordPress Coding Standards** for all PHP (enforced via PHPCS).
@@ -284,9 +289,13 @@ stubbed AT Protocol API — see the setup notes at the top of
   a translation can reorder around an inserted value. Precede a `sprintf()`
   call with a `/* translators: ... */` comment whenever its placeholder's
   meaning isn't self-evident from the string alone, matching the PHP-side
-  convention. The comment has to sit directly before the `__()` call
-  itself, not before an outer `esc()` or ternary, or the extractor misses
-  it; and a string used in several places needs the same comment in each.
+  convention. The comment has to sit on its own line directly above the
+  statement, argument or array item that holds the `__()` call. Never put
+  it before a `?`, `:` or `.` in the middle of a statement: WP-CLI 3.0's
+  extractor drops a comment there, so the string reaches translators with
+  no note. Two strings in one ternary each need their own statement (an
+  `if`/`else`, or a variable per string). A string used in several places
+  needs the same comment in each.
   Every other script with strings works the same way, and its PHP
   enqueue must call `wp_set_script_translations( '<handle>', 'daymark' )`,
   or its strings stay in English even with a language pack installed

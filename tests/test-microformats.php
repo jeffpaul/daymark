@@ -469,4 +469,101 @@ class Test_Microformats extends WP_UnitTestCase {
 		$this->assertTrue( post_type_exists( Daymark_Like_Visibility::POST_TYPE ) );
 		$this->assertTrue( post_type_supports( Daymark_Like_Visibility::POST_TYPE, 'webmentions' ) );
 	}
+
+	/**
+	 * Stand in for the IndieWeb plugin's profile-link reader.
+	 *
+	 * @param string $links PHP for the value get_rel_me() returns.
+	 */
+	private function stub_indieweb( string $links ): void {
+		// phpcs:ignore Squiz.PHP.Eval.Discouraged -- A stand-in for another plugin's class, in a process of its own.
+		eval( 'namespace Indieweb\\Hcard; class User { public static function get_rel_me( $author_id = null ) { return ' . $links . '; } }' );
+	}
+
+	/**
+	 * With the IndieWeb plugin, its whole list of profile links is published.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_author_hcard_uses_the_indieweb_plugins_links() {
+		$this->stub_indieweb( "array( 'mastodon' => 'https://mastodon.example/@jp', 'github' => 'https://github.com/jp' )" );
+		update_user_meta( $this->author_id, Daymark_Microformats::REL_ME_META_KEY, 'https://github.com/jp/' );
+
+		$markup = $this->microformats->render_author_hcard( $this->author_id );
+
+		$this->assertSame( 2, substr_count( $markup, 'rel="me"' ) );
+		$this->assertStringContainsString( '<a rel="me" href="https://mastodon.example/@jp">mastodon</a>', $markup );
+		$this->assertStringContainsString( '<a rel="me" href="https://github.com/jp">github</a>', $markup );
+	}
+
+	/**
+	 * Daymark's own link is kept when the IndieWeb plugin's list lacks it.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_author_hcard_keeps_its_own_link_beside_the_indieweb_list() {
+		$this->stub_indieweb( "array( 'mastodon' => 'https://mastodon.example/@jp' )" );
+		update_user_meta( $this->author_id, Daymark_Microformats::REL_ME_META_KEY, 'https://example.com/me' );
+
+		$markup = $this->microformats->render_author_hcard( $this->author_id );
+
+		$this->assertSame( 2, substr_count( $markup, 'rel="me"' ) );
+		$this->assertStringContainsString( '<a rel="me" href="https://example.com/me">example.com</a>', $markup );
+	}
+
+	/**
+	 * With the IndieWeb plugin but no links in it, Daymark's own link shows as before.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_author_hcard_falls_back_to_its_own_link() {
+		$this->stub_indieweb( 'false' );
+		update_user_meta( $this->author_id, Daymark_Microformats::REL_ME_META_KEY, 'https://example.com/me' );
+
+		$markup = $this->microformats->render_author_hcard( $this->author_id );
+
+		$this->assertStringContainsString( '<a rel="me" href="https://example.com/me">https://example.com/me</a>', $markup );
+	}
+
+	/**
+	 * The profile field gives way to the IndieWeb plugin's fields, unless
+	 * it holds a link they don't.
+	 *
+	 * @runInSeparateProcess
+	 * @preserveGlobalState disabled
+	 */
+	public function test_profile_field_gives_way_to_the_indieweb_plugins_fields() {
+		$this->stub_indieweb( "array( 'mastodon' => 'https://mastodon.example/@jp' )" );
+		$user = get_userdata( $this->author_id );
+
+		ob_start();
+		$this->microformats->render_rel_me_field( $user );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( 'name="daymark_rel_me_url"', $html );
+		$this->assertStringNotContainsString( 'daymark_rel_me_nonce', $html );
+		$this->assertStringContainsString( 'IndieWeb plugin', $html );
+
+		update_user_meta( $this->author_id, Daymark_Microformats::REL_ME_META_KEY, 'https://example.com/me' );
+
+		ob_start();
+		$this->microformats->render_rel_me_field( $user );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'name="daymark_rel_me_url"', $html );
+		$this->assertStringContainsString( 'daymark_rel_me_nonce', $html );
+	}
+
+	/** Without the IndieWeb plugin the profile field is there as before. */
+	public function test_profile_field_shows_without_the_indieweb_plugin() {
+		ob_start();
+		$this->microformats->render_rel_me_field( get_userdata( $this->author_id ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'name="daymark_rel_me_url"', $html );
+		$this->assertFalse( Daymark_Microformats::indieweb_rel_me_available() );
+	}
 }

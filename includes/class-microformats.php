@@ -312,8 +312,9 @@ class Daymark_Microformats {
 	 * Make the Webmention plugin actually notify a Mark's reply/repost/like
 	 * target.
 	 *
-	 * The plugin's sender only pings URLs it extracts from the post's raw
-	 * `post_content`, plus whatever the `webmention_links` filter adds
+	 * The plugin's sender only pings URLs it extracts from the post's
+	 * `post_content` (with its blocks and shortcodes rendered, since
+	 * Webmention 5.12.0), plus whatever the `webmention_links` filter adds
 	 * (confirmed against pfefferle/wordpress-webmention's
 	 * `Sender::send_webmentions()`). The target link this class renders as
 	 * `u-in-reply-to`/`u-repost-of`/`u-like-of` is appended at display time
@@ -451,13 +452,92 @@ class Daymark_Microformats {
 		$html .= '<span class="p-name">' . esc_html( $author->display_name ) . '</span>';
 		$html .= '</a>';
 
-		$rel_me_url = get_user_meta( $author_id, self::REL_ME_META_KEY, true );
+		$links = self::indieweb_rel_me( $author_id );
+		$own   = self::own_rel_me( $author_id );
 
-		if ( is_string( $rel_me_url ) && '' !== $rel_me_url ) {
-			$html .= ' <a rel="me" href="' . esc_url( $rel_me_url ) . '">' . esc_html( $rel_me_url ) . '</a>';
+		// With no list from the IndieWeb plugin, Daymark's own link shows
+		// its full address, as it always has.
+		if ( array() === $links ) {
+			return '' !== $own ? $html . ' <a rel="me" href="' . esc_url( $own ) . '">' . esc_html( $own ) . '</a>' : $html;
+		}
+
+		if ( '' !== $own && ! self::has_url( $links, $own ) ) {
+			$links[ (string) wp_parse_url( $own, PHP_URL_HOST ) ] = $own;
+		}
+
+		foreach ( $links as $label => $url ) {
+			$html .= ' <a rel="me" href="' . esc_url( $url ) . '">' . esc_html( (string) $label ) . '</a>';
 		}
 
 		return $html;
+	}
+
+	/**
+	 * The rel=me address an author saved in Daymark's own profile field,
+	 * or ''.
+	 *
+	 * @param int $author_id Author user ID.
+	 * @return string
+	 */
+	private static function own_rel_me( int $author_id ): string {
+		$url = get_user_meta( $author_id, self::REL_ME_META_KEY, true );
+
+		return is_string( $url ) ? $url : '';
+	}
+
+	/**
+	 * An author's profile links as the IndieWeb plugin keeps them (its
+	 * "Other Sites" box and its fields for Mastodon, GitHub and the rest),
+	 * name => address, or an empty array when that plugin isn't active or
+	 * the author has filled none in.
+	 *
+	 * Read through the plugin's own `Indieweb\Hcard\User::get_rel_me()`,
+	 * so whatever it counts as a profile link, Daymark counts too. Its
+	 * `INDIEWEB_ADD_RELME_SUPPORT` constant turns the feature off there,
+	 * and so here.
+	 *
+	 * @since 0.24.0
+	 *
+	 * @param int $author_id Author user ID.
+	 * @return array<string, string>
+	 */
+	public static function indieweb_rel_me( int $author_id ): array {
+		if ( ! self::indieweb_rel_me_available() ) {
+			return array();
+		}
+
+		$list  = call_user_func( array( 'Indieweb\\Hcard\\User', 'get_rel_me' ), $author_id );
+		$links = array();
+
+		foreach ( is_array( $list ) ? $list : array() as $label => $url ) {
+			$url = is_string( $url ) ? esc_url_raw( $url, array( 'http', 'https' ) ) : '';
+
+			if ( '' !== $url ) {
+				$links[ sanitize_text_field( (string) $label ) ] = $url;
+			}
+		}
+
+		return $links;
+	}
+
+	/**
+	 * Whether a list of addresses already holds one, ignoring a trailing
+	 * slash and letter case.
+	 *
+	 * @param array<string, string> $links Name => address.
+	 * @param string                $url   The address to look for.
+	 * @return bool
+	 */
+	private static function has_url( array $links, string $url ): bool {
+		$wanted = strtolower( untrailingslashit( $url ) );
+
+		foreach ( $links as $link ) {
+			if ( strtolower( untrailingslashit( $link ) ) === $wanted ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -468,19 +548,39 @@ class Daymark_Microformats {
 	 * @return void
 	 */
 	public function render_rel_me_field( WP_User $user ): void {
-		wp_nonce_field( 'daymark_save_rel_me', 'daymark_rel_me_nonce' );
+		$value = self::own_rel_me( $user->ID );
+		$links = self::indieweb_rel_me( $user->ID );
 
-		$value = get_user_meta( $user->ID, self::REL_ME_META_KEY, true );
+		// The IndieWeb plugin has its own profile fields for these links,
+		// and Daymark publishes that list. Its own field would be a second
+		// place to keep the same thing, so it stays only while it holds a
+		// link that list doesn't (so the link can be moved or cleared).
+		$via_indieweb = self::indieweb_rel_me_available();
+		$show_field   = ! $via_indieweb || ( '' !== $value && ! self::has_url( $links, $value ) );
 		?>
 		<h2><?php esc_html_e( 'Daymark', 'daymark' ); ?></h2>
 		<table class="form-table" role="presentation">
-			<tr>
-				<th><label for="daymark_rel_me_url"><?php esc_html_e( 'rel=me link', 'daymark' ); ?></label></th>
-				<td>
-					<input type="url" name="daymark_rel_me_url" id="daymark_rel_me_url" class="regular-text" value="<?php echo esc_attr( is_string( $value ) ? $value : '' ); ?>" />
-					<p class="description"><?php esc_html_e( 'A profile URL to publish as rel="me" next to your Marks — for example a Mastodon or GitHub profile, so identity-verification tools can confirm this site is yours.', 'daymark' ); ?></p>
-				</td>
-			</tr>
+			<?php if ( $show_field ) : ?>
+				<tr>
+					<th><label for="daymark_rel_me_url"><?php esc_html_e( 'rel=me link', 'daymark' ); ?></label></th>
+					<td>
+						<?php wp_nonce_field( 'daymark_save_rel_me', 'daymark_rel_me_nonce' ); ?>
+						<input type="url" name="daymark_rel_me_url" id="daymark_rel_me_url" class="regular-text" value="<?php echo esc_attr( $value ); ?>" />
+						<?php if ( $via_indieweb ) : ?>
+							<p class="description"><?php esc_html_e( 'Daymark now publishes the profile links you keep in the IndieWeb plugin\'s fields on this screen next to your Marks, along with this one. To keep them in one place, add this link there and clear it here.', 'daymark' ); ?></p>
+						<?php else : ?>
+							<p class="description"><?php esc_html_e( 'A profile URL to publish as rel="me" next to your Marks — for example a Mastodon or GitHub profile, so identity-verification tools can confirm this site is yours.', 'daymark' ); ?></p>
+						<?php endif; ?>
+					</td>
+				</tr>
+			<?php else : ?>
+				<tr>
+					<th><?php esc_html_e( 'rel=me links', 'daymark' ); ?></th>
+					<td>
+						<p class="description"><?php esc_html_e( 'Daymark publishes the profile links you keep in the IndieWeb plugin\'s fields on this screen as rel="me" next to your Marks.', 'daymark' ); ?></p>
+					</td>
+				</tr>
+			<?php endif; ?>
 			<?php
 			// Only on your own profile: the bookmarklet acts as whoever is
 			// signed in, so offering it on someone else's profile would
@@ -497,6 +597,20 @@ class Daymark_Microformats {
 			<?php endif; ?>
 		</table>
 		<?php
+	}
+
+	/**
+	 * Whether the IndieWeb plugin's profile links can be read (the plugin
+	 * is active with its rel=me feature on), whether or not this author
+	 * has filled any in.
+	 *
+	 * @since 0.24.0
+	 *
+	 * @return bool
+	 */
+	public static function indieweb_rel_me_available(): bool {
+		return is_callable( array( 'Indieweb\\Hcard\\User', 'get_rel_me' ) )
+			&& ! ( defined( 'INDIEWEB_ADD_RELME_SUPPORT' ) && ! INDIEWEB_ADD_RELME_SUPPORT );
 	}
 
 	/**
