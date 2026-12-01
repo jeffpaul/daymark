@@ -52,6 +52,7 @@ can't act on them.
 ### Developer
 
 - Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit. ([#630](https://github.com/jeffpaul/daymark/pull/630))
+- The translation check on pull requests passes again. A new version of the tool that collects Daymark's text for translators (WP-CLI 3.0) stopped reading twelve of the notes that explain a placeholder, which failed every pull request. Each note now sits directly above its text, where both the old and new versions read it. ([#655](https://github.com/jeffpaul/daymark/pull/655))
 
 ## [0.23.0] - 2026-11-19
 
