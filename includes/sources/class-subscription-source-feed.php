@@ -51,6 +51,14 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 	private string $last_hub_url = '';
 
 	/**
+	 * The feed's own `rel="self"` address from the most recent
+	 * fetch()/parse_raw_feed_body() call, reset with $last_hub_url.
+	 *
+	 * @var string
+	 */
+	private string $last_self_url = '';
+
+	/**
 	 * Source ID.
 	 *
 	 * @return string
@@ -252,7 +260,8 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 	 *                                                    reached or parsed.
 	 */
 	public function fetch( string $feed_url ): array|WP_Error {
-		$this->last_hub_url = '';
+		$this->last_hub_url  = '';
+		$this->last_self_url = '';
 
 		$validated = $this->validate_source_url( $feed_url );
 
@@ -269,7 +278,8 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 			return $feed;
 		}
 
-		$this->last_hub_url = $this->extract_hub_url( $feed );
+		$this->last_hub_url  = $this->extract_hub_url( $feed );
+		$this->last_self_url = $this->extract_self_url( $feed );
 
 		return $this->build_raw_items( $feed );
 	}
@@ -382,7 +392,8 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
 	public function parse_raw_feed_body( string $raw_body ) {
-		$this->last_hub_url = '';
+		$this->last_hub_url  = '';
+		$this->last_self_url = '';
 
 		if ( '' === trim( $raw_body ) ) {
 			return new WP_Error( 'daymark_websub_empty_body', __( 'The delivered content was empty.', 'daymark' ) );
@@ -403,7 +414,8 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 			return new WP_Error( 'daymark_websub_parse_failed', (string) $feed->error() );
 		}
 
-		$this->last_hub_url = $this->extract_hub_url( $feed );
+		$this->last_hub_url  = $this->extract_hub_url( $feed );
+		$this->last_self_url = $this->extract_self_url( $feed );
 
 		return $this->build_raw_items( $feed );
 	}
@@ -420,6 +432,32 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 	 */
 	public function get_last_hub_url(): string {
 		return $this->last_hub_url;
+	}
+
+	/**
+	 * The feed's own address as the most recent fetch()/parse_raw_feed_body()
+	 * call found it declared (its `rel="self"` link), or '' when the feed
+	 * declared none. The WebSub spec has a subscriber ask the hub for this
+	 * address, which can differ from the one the feed was fetched at.
+	 *
+	 * @return string
+	 */
+	public function get_last_self_url(): string {
+		return $this->last_self_url;
+	}
+
+	/**
+	 * A parsed feed's `rel="self"` link, or '' when it has none or the
+	 * link isn't an http(s) address.
+	 *
+	 * @param SimplePie $feed Parsed feed.
+	 * @return string
+	 */
+	private function extract_self_url( $feed ): string {
+		$links = $feed->get_links( 'self' );
+		$url   = is_array( $links ) && isset( $links[0] ) ? esc_url_raw( (string) $links[0], array( 'http', 'https' ) ) : '';
+
+		return is_string( $url ) ? $url : '';
 	}
 
 	/**

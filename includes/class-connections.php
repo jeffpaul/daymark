@@ -37,16 +37,36 @@ class Daymark_Connections {
 	}
 
 	/**
+	 * Whether the WebSub plugin is active, so a hub is told about each new
+	 * post and the people following this site's feed get it right away
+	 * instead of at their reader's next check. Daymark itself only listens
+	 * for other sites' pushes (Daymark_Websub_Subscriber); it never
+	 * announces this site's own posts.
+	 *
+	 * @return bool
+	 */
+	public static function websub_active(): bool {
+		return Daymark_Plugin_Detector::matches(
+			array(
+				'slugs'     => array( 'pubsubhubbub' ),
+				'constants' => array( 'PUBSUBHUBBUB_VERSION' ),
+			)
+		);
+	}
+
+	/**
 	 * Everything the Connections card shows the current user.
 	 *
 	 * `sharing_url` and `following.url` lead to Settings -> Daymark, so
 	 * they are empty for anyone who can't open it. `following.url` is set
 	 * only while a followed site is failing: it opens the list of those.
+	 * `push.url` opens the WebSub plugin's card on the Connectors tab.
 	 *
 	 * @return array{
 	 *     site: array{address: string, url: string},
 	 *     sharing: array<int, array{id: string, name: string, network: string, detail: string}>,
 	 *     sharing_url: string,
+	 *     push: array{active: bool, url: string},
 	 *     following: array{count: int, failing: int, url: string}
 	 * }
 	 */
@@ -61,6 +81,10 @@ class Daymark_Connections {
 			),
 			'sharing'     => self::sharing(),
 			'sharing_url' => $can_manage ? esc_url_raw( Daymark_Admin_Subscriptions::tab_url( 'connectors' ) ) : '',
+			'push'        => array(
+				'active' => self::websub_active(),
+				'url'    => $can_manage ? esc_url_raw( Daymark_Admin_Subscriptions::connector_url( 'websub' ) ) : '',
+			),
 			'following'   => array(
 				'count'   => $counts['total'],
 				'failing' => $counts['failing'],

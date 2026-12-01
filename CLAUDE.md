@@ -268,7 +268,7 @@ do_action('daymark_import_responses', $post_id, $network_id);  // backflow trigg
 | GET | `/daymark/v1/look-back` | Yes — edit_posts + nonce (Explore's "Look back" strip: a few of this site's own posts from about this time in earlier years, six months ago and one month ago, in GET /timeline's Mark shape, each with a `look_back` reason; a local read, no rate limit — see the Look back strip decision) |
 | GET | `/daymark/v1/suggestions/sites` | Yes — manage_options + nonce (Explore's "Sites you might follow": up to five sites that follow this one, or whose owner responded to a post here, and that aren't followed yet, each with its reasons; a local read, no rate limit — see the Sites you might follow decision) |
 | POST | `/daymark/v1/suggestions/sites/{key}/dismiss` | Yes — manage_options + nonce ("Not now": hides one suggestion for the current user and returns the list as it now stands; a local per-user write, no rate limit) |
-| GET | `/daymark/v1/connections` | Yes — edit_posts + nonce (the Me screen's Connections card: your site, where a Mark is also shared, and how many sites are followed and how many are failing; a local read, no rate limit — see the Connections card decision) |
+| GET | `/daymark/v1/connections` | Yes — edit_posts + nonce (the Me screen's Connections card: your site, where a Mark is also shared, whether followers get instant updates through the WebSub plugin, and how many sites are followed and how many are failing; a local read, no rate limit — see the Connections card decision) |
 | POST | `/daymark/v1/ai/suggestions` | Yes — edit_posts + nonce |
 | POST | `/daymark/v1/ai/title` | Yes — edit_posts + nonce |
 | POST | `/daymark/v1/ai/alt-text` | Yes — upload_files + nonce |
