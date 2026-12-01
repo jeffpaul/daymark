@@ -35,6 +35,10 @@
 	--daymark-radius: 12px;
 	--daymark-radius-sm: 8px;
 	--daymark-tap-min: 44px;
+	/* The Daymark logo at the top of Timeline, Explore, Notifications and
+	   Me. The icon file keeps a clear margin around its tile (the tile is
+	   81% of the picture), so this draws a tile about 26px tall. */
+	--daymark-logo-size: 32px;
 	--daymark-input-height: 48px;
 	--daymark-spacing-xs: 4px;
 	--daymark-spacing-sm: 8px;
@@ -303,6 +307,10 @@ h2[tabindex='-1']:focus {
 .daymark-homelink {
 	display: inline-flex;
 	align-items: center;
+	/* Sits on the title's line by its box, not by the logo's bottom edge,
+	   which is this link's text baseline: a logo taller than the letters
+	   would otherwise push the line, and the header with it, taller. */
+	vertical-align: top;
 	gap: var(--daymark-spacing-sm);
 	min-height: var(--daymark-tap-min);
 	color: inherit;
@@ -311,6 +319,8 @@ h2[tabindex='-1']:focus {
 
 .daymark-homelink__icon {
 	flex: none;
+	inline-size: var(--daymark-logo-size);
+	block-size: var(--daymark-logo-size);
 	border-radius: var(--daymark-radius-sm);
 }
 
@@ -318,6 +328,8 @@ h2[tabindex='-1']:focus {
    Search/Me headers' link back to Timeline. */
 .daymark-iconbtn__icon {
 	display: block;
+	inline-size: var(--daymark-logo-size);
+	block-size: var(--daymark-logo-size);
 	border-radius: var(--daymark-radius-sm);
 }
 
@@ -381,7 +393,7 @@ h2[tabindex='-1']:focus {
    base rule but kept so this class still reads correctly on its own.
    `justify-content: flex-end` sits the icon graphic flush against the
    box's own trailing edge instead of centered within it, so the tap
-   target's required extra width (22px icon in a 44px box) sits entirely
+   target's required extra width (a 32px icon in a 44px box) sits entirely
    on the icon's *leading* side — that's what makes the topbar's own flex
    `gap` the *only* contributor to the icon-to-title distance, provably
    equal to .daymark-homelink's own icon-to-text `gap` once both use the
@@ -395,7 +407,7 @@ h2[tabindex='-1']:focus {
 	border: none;
 	background: none;
 	justify-content: flex-end;
-	margin-inline-start: calc(22px - var(--daymark-tap-min));
+	margin-inline-start: calc(var(--daymark-logo-size) - var(--daymark-tap-min));
 }
 
 /* --- Screen layout --- */

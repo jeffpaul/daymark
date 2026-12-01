@@ -53,6 +53,7 @@ can't act on them.
 - With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should. ([#645](https://github.com/jeffpaul/daymark/pull/645), [#649](https://github.com/jeffpaul/daymark/pull/649))
 - Daymark's page on wordpress.org no longer cuts off its description and its changelog. Both were longer than wordpress.org shows, so the list of outside services stopped partway through and the changelog stopped inside an older release. The details of what your site sends to sites you follow now sit in the FAQ, and the changelog lists the three most recent releases. ([#630](https://github.com/jeffpaul/daymark/pull/630))
 - Following a site now finds its feed when the page writes its feed link without quotes, as many speed-optimized sites do. Before, Daymark could miss it. A feed link the site has commented out is no longer offered. ([#644](https://github.com/jeffpaul/daymark/pull/644))
+- The Daymark logo at the top of Timeline, Explore, Notifications and Me is bigger. It was drawn so small that it looked tiny on a phone, next to a screen name set much larger. The header stays the same height, so nothing below it moves. ([#654](https://github.com/jeffpaul/daymark/pull/654))
 
 ### Developer
 

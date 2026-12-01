@@ -9328,7 +9328,7 @@
 			__('Daymark — go to Timeline', 'daymark')
 		)}"><img class="daymark-iconbtn__icon" src="${esc(
 			config.daymarkIconUrl || ''
-		)}" alt="" width="22" height="22" /></a>`;
+		)}" alt="" width="32" height="32" /></a>`;
 	}
 
 	// A "go back" link — the arrow keeps its usual meaning, but Daymark's own
@@ -9640,7 +9640,7 @@
 			// Timeline tab still uses.
 			const wordmark = `<a class="daymark-homelink" href="#home"><img class="daymark-homelink__icon" src="${esc(
 				config.daymarkIconUrl || ''
-			)}" alt="" width="22" height="22" /><span>Daymark</span></a>`;
+			)}" alt="" width="32" height="32" /><span>Daymark</span></a>`;
 			return `
 			<header class="daymark-topbar">
 				<h1 class="daymark-topbar__title" tabindex="-1" data-daymark-focus>${wordmark}</h1>
