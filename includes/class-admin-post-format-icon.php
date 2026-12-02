@@ -245,10 +245,23 @@ class Daymark_Admin_Post_Format_Icon {
 		printf( '<span class="daymark-format-icon-cell" data-format="%s">', esc_attr( $format ) );
 
 		if ( isset( self::FORMAT_DASHICONS[ $icon_key ] ) ) {
+			$label = get_post_format_string( $icon_key );
+
+			// The `title` is what a mouse shows on hover. It sits on the
+			// icon, which is hidden from screen readers: they get the same
+			// name from the text beside it, under the column's "Format"
+			// header, so they don't hear it twice.
 			printf(
-				'<span class="dashicons %1$s daymark-format-icon" aria-hidden="true"></span><span class="screen-reader-text">%2$s</span>',
+				'<span class="dashicons %1$s daymark-format-icon" title="%2$s" aria-hidden="true"></span><span class="screen-reader-text">%3$s</span>',
 				esc_attr( self::FORMAT_DASHICONS[ $icon_key ] ),
-				esc_html( get_post_format_string( $icon_key ) )
+				esc_attr(
+					sprintf(
+						/* translators: %s: post format name, such as Image, Video or Standard. */
+						__( 'Format: %s', 'daymark' ),
+						$label
+					)
+				),
+				esc_html( $label )
 			);
 		}
 
