@@ -105,6 +105,27 @@ class Test_Admin_Post_Format_Icon extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-format=""', $output );
 		$this->assertStringContainsString( 'dashicons-format-standard', $output );
 		$this->assertStringContainsString( 'Standard', $output );
+		$this->assertStringContainsString( 'title="Format: Standard"', $output );
+	}
+
+	public function test_render_format_icon_column_gives_the_icon_a_hover_title_naming_the_format() {
+		$post_id = self::factory()->post->create();
+		set_post_format( $post_id, 'video' );
+
+		ob_start();
+		$this->icon->render_format_icon_column( 'daymark_format_icon', $post_id );
+		$output = ob_get_clean();
+
+		// The hover text sits on the icon itself, which stays hidden from
+		// screen readers: they already get the format's name from the
+		// screen-reader-only text beside it, under the column's own "Format"
+		// header, so a title they could also read would say it twice.
+		$this->assertMatchesRegularExpression(
+			'/<span class="dashicons dashicons-format-video daymark-format-icon" title="Format: Video" aria-hidden="true"><\/span>/',
+			$output
+		);
+		$this->assertSame( 1, substr_count( $output, 'title=' ) );
+		$this->assertStringContainsString( '<span class="screen-reader-text">Video</span>', $output );
 	}
 
 	public function test_render_format_icon_column_echoes_the_matching_dashicon_for_a_real_format() {
