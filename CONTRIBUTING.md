@@ -118,12 +118,12 @@ the plugin, and CI runs it.
 
 ### Requirements
 
-- **WordPress 7.0+** (Daymark targets the 7.0 Connectors API and AI Client)
+- **WordPress 7.1+** (Daymark uses the Connectors API and AI Client that arrived in 7.0)
 - **PHP 8.2+**
 - **Composer** (PHP dependencies, PHPUnit, and coding standards)
 - **Node.js 18+** (for the Playwright E2E suite)
 - A local WordPress site. [Local by Flywheel](https://localwp.com/) is what
-  the plugin is developed against, but any local WP 7.0 works.
+  the plugin is developed against, but any local WP 7.1 or later works.
 
 ### Install
 
