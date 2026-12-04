@@ -164,6 +164,9 @@ class Test_Cold_Offline_Shell extends WP_UnitTestCase {
 		$csp = html_entity_decode( $matches[1] );
 		$this->assertStringContainsString( "script-src 'self'", $csp );
 		$this->assertStringNotContainsString( 'nonce-', $csp, 'No per-request nonce anywhere in the CSP' );
+		// Browsers ignore frame-ancestors in a meta tag and log a console
+		// error for it; the response header carries it instead.
+		$this->assertStringNotContainsString( 'frame-ancestors', $csp, 'frame-ancestors belongs in the header, not the meta tag' );
 
 		// style-src is allowed its own 'unsafe-inline' (matching the real
 		// app shell's own CSP) — only script-src must never carry it.

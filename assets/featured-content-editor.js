@@ -1536,6 +1536,7 @@
 				el(
 					'button',
 					{
+						key: 'quote',
 						type: 'button',
 						className: 'button-link daymark-fc-set-extra',
 						onClick: function () {
@@ -1552,6 +1553,7 @@
 				el(
 					'button',
 					{
+						key: 'link',
 						type: 'button',
 						className: 'button-link daymark-fc-set-extra',
 						onClick: function () {

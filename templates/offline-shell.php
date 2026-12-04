@@ -63,7 +63,12 @@ wp_enqueue_style( 'daymark-app' );
 	<meta name="apple-mobile-web-app-capable" content="yes" />
 	<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 	<meta name="apple-mobile-web-app-title" content="Daymark" />
-	<meta http-equiv="Content-Security-Policy" content="<?php echo esc_attr( $daymark_offline_csp ); ?>" />
+	<?php
+	// The same policy for a copy the service worker serves from its cache,
+	// minus frame-ancestors: browsers ignore that one in a <meta> tag and
+	// log a console error for it. The header above still sends it.
+	?>
+	<meta http-equiv="Content-Security-Policy" content="<?php echo esc_attr( str_replace( " frame-ancestors 'none';", '', $daymark_offline_csp ) ); ?>" />
 	<title><?php esc_html_e( 'Daymark', 'daymark' ); ?></title>
 	<link rel="manifest" href="<?php echo esc_url( Daymark_Routes::app_url( 'manifest.json' ) ); ?>" />
 	<?php /* Home-screen icon (issue #414): always Daymark's own icon, matching the online app shell's own tag — see its comment for why. */ ?>

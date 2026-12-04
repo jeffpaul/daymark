@@ -6,7 +6,7 @@ name: WordPress Version Checker
 # opens a PR that:
 #   - bumps "Tested up to" to the upcoming/new version (README.md, readme.txt)
 #   - bumps "Requires at least" to one release earlier (daymark.php, README.md,
-#     readme.txt, phpcs.xml.dist) per the latest-and-latest-minus-one
+#     readme.txt, phpcs.xml.dist, phpcs-tests.xml.dist) per the latest-and-latest-minus-one
 #     support policy
 #
 # The Tests workflow resolves its "candidate" matrix legs to the same RC
@@ -143,6 +143,14 @@ jobs:
           )
           open('phpcs.xml.dist', 'w').write(phpcs)
 
+          # phpcs-tests.xml.dist — the same setting for the test suite's ruleset.
+          phpcs_tests = open('phpcs-tests.xml.dist').read()
+          phpcs_tests = phpcs_tests.replace(
+              f'<config name="minimum_wp_version" value="{old_minimum}"/>',
+              f'<config name="minimum_wp_version" value="{minimum}"/>',
+          )
+          open('phpcs-tests.xml.dist', 'w').write(phpcs_tests)
+
           print('needs_bump=true')
           print(f'target={target}')
           print(f'minimum={minimum}')
@@ -168,7 +176,7 @@ jobs:
             WordPress ${{ steps.bump.outputs.target }} — ${{ steps.bump.outputs.reason }}. This automated PR:
 
             - Bumps **Tested up to** to `${{ steps.bump.outputs.target }}` (README.md, readme.txt)
-            - Bumps **Requires at least** from `${{ steps.bump.outputs.old_minimum }}` to `${{ steps.bump.outputs.minimum }}` (daymark.php, README.md, readme.txt, phpcs.xml.dist)
+            - Bumps **Requires at least** from `${{ steps.bump.outputs.old_minimum }}` to `${{ steps.bump.outputs.minimum }}` (daymark.php, README.md, readme.txt, phpcs.xml.dist, phpcs-tests.xml.dist)
 
             The Tests workflow's candidate matrix legs resolve to the ${{ steps.bump.outputs.target }} release candidate while it exists, so the checks on this PR exercise the actual upcoming release.
 
