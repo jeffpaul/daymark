@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Encryption\Algorithm\KeyEncryption;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeyException;
 use Daymark\Vendor\Jose\Component\Core\JWK;
 use Daymark\Vendor\Jose\Component\Core\Util\RSAKey;
 use Daymark\Vendor\Jose\Component\Encryption\Algorithm\KeyEncryption\Util\RSACrypt;
@@ -40,7 +40,7 @@ abstract readonly class RSA implements KeyEncryption
     {
         $this->checkKey($key);
         if (! $key->has('d')) {
-            throw new InvalidArgumentException('The key is not a private key');
+            throw new InvalidKeyException('The key is not a private key');
         }
         $priv = RSAKey::createFromJWK($key);
 
@@ -56,7 +56,7 @@ abstract readonly class RSA implements KeyEncryption
     protected function checkKey(JWK $key): void
     {
         if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
-            throw new InvalidArgumentException('Wrong key type.');
+            throw new InvalidKeyException('Wrong key type.');
         }
     }
 

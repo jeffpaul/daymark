@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Daymark\Vendor\Jose\Component\Core\JWKSet;
-use Daymark\Vendor\Jose\Component\KeyManagement\JWKFactory;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -39,7 +38,7 @@ final class OctKeysetGeneratorCommand extends GeneratorCommand
         $keyset = new JWKSet([]);
         for ($i = 0; $i < $quantity; ++$i) {
             $args = $this->getOptions($input);
-            $keyset = $keyset->with(JWKFactory::createOctKey($size, $args));
+            $keyset = $keyset->with($this->getJwkFactory()->oct($size, $args));
         }
         $this->prepareJsonOutput($input, $output, $keyset);
 

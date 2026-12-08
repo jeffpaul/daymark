@@ -4,7 +4,7 @@
     'name' => 'jeffpaul/daymark-bundled-libraries',
     'pretty_version' => 'dev-main',
     'version' => 'dev-main',
-    'reference' => '562409f3341d825d7a635607b6c0c9aa50021137',
+    'reference' => '1a1207855acbc3722d70f450c94e75cdd1c4425a',
     'type' => 'library',
     'install_path' => __DIR__ . '/../',
     'aliases' => 
@@ -28,9 +28,9 @@
     ),
     'minishlink/web-push' => 
     array (
-      'pretty_version' => 'v11.0.0',
-      'version' => '11.0.0.0',
-      'reference' => 'f8410afb73486ab895bb4792b879bdca62025b47',
+      'pretty_version' => 'v11.0.1',
+      'version' => '11.0.1.0',
+      'reference' => '86eda6680ac9ad7650cb9f6198a4240387d14a59',
       'type' => 'library',
       'install_path' => __DIR__ . '/../minishlink/web-push',
       'aliases' => 
@@ -52,9 +52,9 @@
     ),
     'php-http/discovery' => 
     array (
-      'pretty_version' => '1.20.0',
-      'version' => '1.20.0.0',
-      'reference' => '82fe4c73ef3363caed49ff8dd1539ba06044910d',
+      'pretty_version' => '1.21.0',
+      'version' => '1.21.0.0',
+      'reference' => 'ada129ac8a187eadcd9ebaaa48ff6f989bd179f6',
       'type' => 'composer-plugin',
       'install_path' => __DIR__ . '/../php-http/discovery',
       'aliases' => 
@@ -160,9 +160,9 @@
     ),
     'spomky-labs/pki-framework' => 
     array (
-      'pretty_version' => '1.6.3',
-      'version' => '1.6.3.0',
-      'reference' => '792e909d4e387adffe3c4f404451c7d57a3d2022',
+      'pretty_version' => '1.6.4',
+      'version' => '1.6.4.0',
+      'reference' => '7768557b0dfce77f4be5fa45085fedf195b3b589',
       'type' => 'library',
       'install_path' => __DIR__ . '/../spomky-labs/pki-framework',
       'aliases' => 
@@ -184,9 +184,9 @@
     ),
     'symfony/polyfill-php83' => 
     array (
-      'pretty_version' => 'v1.43.0',
-      'version' => '1.43.0.0',
-      'reference' => '80ccff923a8d61f73ebe9da0aa94e25232f004ce',
+      'pretty_version' => 'v1.44.1',
+      'version' => '1.44.1.0',
+      'reference' => '8d93f651f4021e21a5f4bf8d993062bd7665d1b0',
       'type' => 'library',
       'install_path' => __DIR__ . '/../symfony/polyfill-php83',
       'aliases' => 
@@ -196,11 +196,35 @@
     ),
     'web-token/jwt-library' => 
     array (
-      'pretty_version' => '4.2.3',
-      'version' => '4.2.3.0',
-      'reference' => 'db962c3ad8bc91c531a49dd373f0a641fc507bfd',
+      'pretty_version' => '4.3.1',
+      'version' => '4.3.1.0',
+      'reference' => 'f04599474d46d782106b9656f3d4a89aa8868794',
       'type' => 'library',
       'install_path' => __DIR__ . '/../web-token/jwt-library',
+      'aliases' => 
+      array (
+      ),
+      'dev_requirement' => false,
+    ),
+    'web-token/jwt-rsa15' => 
+    array (
+      'pretty_version' => '4.3.1',
+      'version' => '4.3.1.0',
+      'reference' => 'a5b6ab912f9d9d775a09612e504a9d97c98bb644',
+      'type' => 'library',
+      'install_path' => __DIR__ . '/../web-token/jwt-rsa15',
+      'aliases' => 
+      array (
+      ),
+      'dev_requirement' => false,
+    ),
+    'web-token/jwt-unsecured' => 
+    array (
+      'pretty_version' => '4.3.1',
+      'version' => '4.3.1.0',
+      'reference' => '0e092afc284993f80d57f7645385c212bb04f929',
+      'type' => 'library',
+      'install_path' => __DIR__ . '/../web-token/jwt-unsecured',
       'aliases' => 
       array (
       ),

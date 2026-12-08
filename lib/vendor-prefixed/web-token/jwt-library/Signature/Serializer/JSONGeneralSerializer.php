@@ -4,12 +4,17 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature\Serializer;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidPayloadException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidSerializationException;
+use Daymark\Vendor\Jose\Component\Core\Exception\LogicException;
+use Daymark\Vendor\Jose\Component\Core\Exception\UnrecognizedSerializationException;
 use Daymark\Vendor\Jose\Component\Core\Util\Base64UrlSafe;
+use Daymark\Vendor\Jose\Component\Core\Util\BoundedJsonDecoder;
 use Daymark\Vendor\Jose\Component\Core\Util\JsonConverter;
 use Daymark\Vendor\Jose\Component\Signature\JWS;
-use LogicException;
+use Daymark\Vendor\Jose\Component\Signature\Signature;
 use Override;
+use SensitiveParameter;
 use function array_key_exists;
 use function count;
 use function is_array;
@@ -41,8 +46,9 @@ final readonly class JSONGeneralSerializer extends Serializer
         $data = [];
         $this->checkPayloadEncoding($jws);
 
-        if ($jws->isPayloadDetached() === false) {
-            $data['payload'] = $jws->getEncodedPayload();
+        $encodedPayload = $jws->getEncodedPayload();
+        if ($encodedPayload !== null) {
+            $data['payload'] = $encodedPayload;
         }
 
         $data['signatures'] = [];
@@ -67,14 +73,12 @@ final readonly class JSONGeneralSerializer extends Serializer
     }
 
     #[Override]
-    public function unserialize(string $input): JWS
+    public function unserialize(#[SensitiveParameter] string $input): JWS
     {
-        $data = JsonConverter::decode($input);
-        if (! is_array($data)) {
-            throw new InvalidArgumentException('Unsupported input.');
-        }
-        if (! isset($data['signatures'])) {
-            throw new InvalidArgumentException('Unsupported input.');
+        $json = new BoundedJsonDecoder();
+        $data = $json->decodeSerialization($input);
+        if (! is_array($data) || ! isset($data['signatures'])) {
+            throw new UnrecognizedSerializationException('Unsupported input.');
         }
 
         $isPayloadEncoded = null;
@@ -82,9 +86,9 @@ final readonly class JSONGeneralSerializer extends Serializer
         $signatures = [];
         foreach ($data['signatures'] as $signature) {
             if (! isset($signature['signature'])) {
-                throw new InvalidArgumentException('Unsupported input.');
+                throw new InvalidSerializationException('Unsupported input.');
             }
-            [$encodedProtectedHeader, $protectedHeader, $header] = $this->processHeaders($signature);
+            [$encodedProtectedHeader, $protectedHeader, $header] = $this->processHeaders($signature, $json);
             $signatures[] = [
                 'signature' => Base64UrlSafe::decodeNoPadding($signature['signature']),
                 'protected' => $protectedHeader,
@@ -95,9 +99,9 @@ final readonly class JSONGeneralSerializer extends Serializer
         }
 
         $payload = $this->processPayload($rawPayload, $isPayloadEncoded);
-        $jws = new JWS($payload, $rawPayload);
+        $jwsSignatures = [];
         foreach ($signatures as $signature) {
-            $jws = $jws->addSignature(
+            $jwsSignatures[] = new Signature(
                 $signature['signature'],
                 $signature['protected'],
                 $signature['encoded_protected'],
@@ -105,7 +109,7 @@ final readonly class JSONGeneralSerializer extends Serializer
             );
         }
 
-        return $jws;
+        return new JWS($payload, $rawPayload, $rawPayload === null, $jwsSignatures);
     }
 
     /**
@@ -117,7 +121,7 @@ final readonly class JSONGeneralSerializer extends Serializer
             return $this->isPayloadEncoded($protectedHeader);
         }
         if ($this->isPayloadEncoded($protectedHeader) !== $isPayloadEncoded) {
-            throw new InvalidArgumentException('Foreign payload encoding detected.');
+            throw new InvalidPayloadException('Foreign payload encoding detected.');
         }
 
         return $isPayloadEncoded;
@@ -127,10 +131,10 @@ final readonly class JSONGeneralSerializer extends Serializer
      * @param array{protected?: string, header?: array<string, mixed>} $signature
      * @return array<mixed>
      */
-    private function processHeaders(array $signature): array
+    private function processHeaders(array $signature, BoundedJsonDecoder $json): array
     {
         $encodedProtectedHeader = $signature['protected'] ?? null;
-        $protectedHeader = $encodedProtectedHeader === null ? [] : JsonConverter::decode(
+        $protectedHeader = $encodedProtectedHeader === null ? [] : $json->decode(
             Base64UrlSafe::decodeNoPadding($encodedProtectedHeader)
         );
         $header = array_key_exists('header', $signature) ? $signature['header'] : [];
@@ -138,7 +142,7 @@ final readonly class JSONGeneralSerializer extends Serializer
         return [$encodedProtectedHeader, $protectedHeader, $header];
     }
 
-    private function processPayload(?string $rawPayload, ?bool $isPayloadEncoded): ?string
+    private function processPayload(#[SensitiveParameter] ?string $rawPayload, ?bool $isPayloadEncoded): ?string
     {
         if ($rawPayload === null) {
             return null;
@@ -154,9 +158,7 @@ final readonly class JSONGeneralSerializer extends Serializer
         }
         $is_encoded = null;
         foreach ($jws->getSignatures() as $signature) {
-            if ($is_encoded === null) {
-                $is_encoded = $this->isPayloadEncoded($signature->getProtectedHeader());
-            }
+            $is_encoded ??= $this->isPayloadEncoded($signature->getProtectedHeader());
             if ($is_encoded !== $this->isPayloadEncoded($signature->getProtectedHeader())) {
                 throw new LogicException('Foreign payload encoding detected.');
             }

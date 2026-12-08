@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Daymark\Vendor\Jose\Component\Core\JWKSet;
-use Daymark\Vendor\Jose\Component\KeyManagement\JWKFactory;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -25,7 +24,7 @@ final class OkpKeysetGeneratorCommand extends GeneratorCommand
     {
         parent::configure();
         $this->addArgument('quantity', InputArgument::REQUIRED, 'Quantity of keys in the key set.')
-            ->addArgument('curve', InputArgument::REQUIRED, 'Curve of the keys.');
+            ->addArgument('curve', InputArgument::REQUIRED, 'Curve of the keys: Ed25519, Ed448, X25519 or X448.');
     }
 
     #[Override]
@@ -43,7 +42,7 @@ final class OkpKeysetGeneratorCommand extends GeneratorCommand
         $keyset = new JWKSet([]);
         for ($i = 0; $i < $quantity; ++$i) {
             $args = $this->getOptions($input);
-            $keyset = $keyset->with(JWKFactory::createOKPKey($curve, $args));
+            $keyset = $keyset->with($this->getJwkFactory()->okp($curve, $args));
         }
         $this->prepareJsonOutput($input, $output, $keyset);
 

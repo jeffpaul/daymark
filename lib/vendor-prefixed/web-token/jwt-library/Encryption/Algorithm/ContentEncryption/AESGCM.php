@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Encryption\Algorithm\ContentEncryption;
 
+use Daymark\Vendor\Jose\Component\Core\Exception\DecryptionFailedException;
+use Daymark\Vendor\Jose\Component\Core\Exception\EncryptionFailedException;
+use Daymark\Vendor\Jose\Component\Core\Exception\MissingDependencyException;
 use Daymark\Vendor\Jose\Component\Core\Util\Base64UrlSafe;
 use Daymark\Vendor\Jose\Component\Encryption\Algorithm\ContentEncryptionAlgorithm;
 use Override;
-use RuntimeException;
+use SensitiveParameter;
 use function extension_loaded;
+use function strlen;
 use const OPENSSL_RAW_DATA;
 
 abstract readonly class AESGCM implements ContentEncryptionAlgorithm
@@ -16,7 +20,7 @@ abstract readonly class AESGCM implements ContentEncryptionAlgorithm
     public function __construct()
     {
         if (! extension_loaded('openssl')) {
-            throw new RuntimeException('Please install the OpenSSL extension');
+            throw new MissingDependencyException('Please install the OpenSSL extension');
         }
     }
 
@@ -42,7 +46,7 @@ abstract readonly class AESGCM implements ContentEncryptionAlgorithm
         $tag = '';
         $result = openssl_encrypt($data, $this->getMode(), $cek, OPENSSL_RAW_DATA, $iv, $tag, $calculated_aad);
         if ($result === false) {
-            throw new RuntimeException('Unable to encrypt the content');
+            throw new EncryptionFailedException('Unable to encrypt the content');
         }
 
         return $result;
@@ -51,12 +55,16 @@ abstract readonly class AESGCM implements ContentEncryptionAlgorithm
     #[Override]
     public function decryptContent(
         string $data,
+        #[SensitiveParameter]
         string $cek,
         string $iv,
         ?string $aad,
         string $encoded_protected_header,
         string $tag
     ): string {
+        if (strlen($tag) !== 16) {
+            throw new DecryptionFailedException('Unable to decrypt the content');
+        }
         $calculated_aad = $encoded_protected_header;
         if ($aad !== null) {
             $calculated_aad .= '.' . Base64UrlSafe::encodeUnpadded($aad);
@@ -64,7 +72,7 @@ abstract readonly class AESGCM implements ContentEncryptionAlgorithm
 
         $result = openssl_decrypt($data, $this->getMode(), $cek, OPENSSL_RAW_DATA, $iv, $tag, $calculated_aad);
         if ($result === false) {
-            throw new RuntimeException('Unable to decrypt the content');
+            throw new DecryptionFailedException('Unable to decrypt the content');
         }
 
         return $result;

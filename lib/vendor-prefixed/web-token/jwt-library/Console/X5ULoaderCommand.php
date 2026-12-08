@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Daymark\Vendor\Jose\Component\KeyManagement\X5UFactory;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;

@@ -14,6 +14,8 @@ return array(
     'Daymark\\Vendor\\Psr\\Clock\\' => array($vendorDir . '/psr/clock/src'),
     'Daymark\\Vendor\\Nyholm\\Psr7\\' => array($vendorDir . '/nyholm/psr7/src'),
     'Daymark\\Vendor\\Minishlink\\WebPush\\' => array($vendorDir . '/minishlink/web-push/src'),
+    'Daymark\\Vendor\\Jose\\Unsecured\\' => array($vendorDir . '/web-token/jwt-unsecured'),
+    'Daymark\\Vendor\\Jose\\Rsa15\\' => array($vendorDir . '/web-token/jwt-rsa15'),
     'Daymark\\Vendor\\Jose\\Component\\' => array($vendorDir . '/web-token/jwt-library'),
     'Daymark\\Vendor\\Http\\Promise\\' => array($vendorDir . '/php-http/promise/src'),
     'Daymark\\Vendor\\Http\\Discovery\\' => array($vendorDir . '/php-http/discovery/src'),

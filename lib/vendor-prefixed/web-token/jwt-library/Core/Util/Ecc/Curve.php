@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Daymark\Vendor\Jose\Component\Core\Util\Ecc;
 
 use Daymark\Vendor\Brick\Math\BigInteger;
+use Daymark\Vendor\Jose\Component\Core\Exception\RuntimeException;
 use Override;
-use RuntimeException;
 use Stringable;
 use const STR_PAD_LEFT;
 

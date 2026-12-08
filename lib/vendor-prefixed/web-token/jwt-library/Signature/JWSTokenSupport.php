@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature;
 
-use InvalidArgumentException;
 use Daymark\Vendor\Jose\Component\Checker\TokenTypeSupport;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Daymark\Vendor\Jose\Component\Core\JWT;
 use Override;
 
