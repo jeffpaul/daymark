@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeyException;
 use Daymark\Vendor\Jose\Component\Core\JWK;
 use Daymark\Vendor\Jose\Component\Core\Util\JsonConverter;
 use Daymark\Vendor\Jose\Component\KeyManagement\Analyzer\KeyAnalyzerManager;
@@ -68,11 +68,11 @@ final class KeyAnalyzerCommand extends Command
     {
         $jwk = $input->getArgument('jwk');
         if (! is_string($jwk)) {
-            throw new InvalidArgumentException('Invalid JWK');
+            throw new InvalidKeyException('Invalid JWK');
         }
-        $json = JsonConverter::decode($jwk);
+        $json = JsonConverter::decode($jwk, true);
         if (! is_array($json)) {
-            throw new InvalidArgumentException('Invalid JWK.');
+            throw new InvalidKeyException('Invalid JWK.');
         }
 
         return new JWK($json);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Daymark\Vendor\Jose\Component\Core\Util;
 
 use Daymark\Vendor\Brick\Math\BigInteger as BrickBigInteger;
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use function chr;
 use function is_string;
 use function strlen;

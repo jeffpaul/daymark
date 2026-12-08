@@ -4,13 +4,14 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature\Algorithm;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeyException;
+use Daymark\Vendor\Jose\Component\Core\Exception\LogicException;
+use Daymark\Vendor\Jose\Component\Core\Exception\MissingDependencyException;
 use Daymark\Vendor\Jose\Component\Core\JWK;
 use Daymark\Vendor\Jose\Component\Core\Util\ECKey;
 use Daymark\Vendor\Jose\Component\Core\Util\ECSignature;
-use LogicException;
 use Override;
-use RuntimeException;
+use SensitiveParameter;
 use Throwable;
 use function defined;
 use function extension_loaded;
@@ -22,7 +23,7 @@ abstract readonly class ECDSA implements SignatureAlgorithm
     public function __construct()
     {
         if (! extension_loaded('openssl')) {
-            throw new RuntimeException('Please install the OpenSSL extension');
+            throw new MissingDependencyException('Please install the OpenSSL extension');
         }
         if (! defined('OPENSSL_KEYTYPE_EC')) {
             throw new LogicException('Elliptic Curve key type not supported by your environment.');
@@ -40,7 +41,7 @@ abstract readonly class ECDSA implements SignatureAlgorithm
     {
         $this->checkKey($key);
         if (! $key->has('d')) {
-            throw new InvalidArgumentException('The EC key is not private');
+            throw new InvalidKeyException('The EC key is not private');
         }
         $pem = ECKey::convertPrivateKeyToPEM($key);
         openssl_sign($input, $signature, $pem, $this->getHashAlgorithm());
@@ -49,7 +50,7 @@ abstract readonly class ECDSA implements SignatureAlgorithm
     }
 
     #[Override]
-    public function verify(JWK $key, string $input, string $signature): bool
+    public function verify(JWK $key, #[SensitiveParameter] string $input, string $signature): bool
     {
         $this->checkKey($key);
 
@@ -70,11 +71,11 @@ abstract readonly class ECDSA implements SignatureAlgorithm
     private function checkKey(JWK $key): void
     {
         if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
-            throw new InvalidArgumentException('Wrong key type.');
+            throw new InvalidKeyException('Wrong key type.');
         }
         foreach (['x', 'y', 'crv'] as $k) {
             if (! $key->has($k)) {
-                throw new InvalidArgumentException(sprintf('The key parameter "%s" is missing.', $k));
+                throw new InvalidKeyException(sprintf('The key parameter "%s" is missing.', $k));
             }
         }
     }

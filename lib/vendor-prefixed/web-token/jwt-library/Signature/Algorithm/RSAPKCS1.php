@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature\Algorithm;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeyException;
+use Daymark\Vendor\Jose\Component\Core\Exception\MissingDependencyException;
+use Daymark\Vendor\Jose\Component\Core\Exception\RuntimeException;
 use Daymark\Vendor\Jose\Component\Core\JWK;
 use Daymark\Vendor\Jose\Component\Core\Util\RSAKey;
 use Override;
-use RuntimeException;
+use SensitiveParameter;
 use function extension_loaded;
 use function in_array;
 use function sprintf;
@@ -18,7 +20,7 @@ abstract readonly class RSAPKCS1 implements SignatureAlgorithm
     public function __construct()
     {
         if (! extension_loaded('openssl')) {
-            throw new RuntimeException('Please install the OpenSSL extension');
+            throw new MissingDependencyException('Please install the OpenSSL extension');
         }
     }
 
@@ -29,7 +31,7 @@ abstract readonly class RSAPKCS1 implements SignatureAlgorithm
     }
 
     #[Override]
-    public function verify(JWK $key, string $input, string $signature): bool
+    public function verify(JWK $key, #[SensitiveParameter] string $input, string $signature): bool
     {
         $this->checkKey($key);
         $pub = RSAKey::createFromJWK($key->toPublic());
@@ -42,7 +44,7 @@ abstract readonly class RSAPKCS1 implements SignatureAlgorithm
     {
         $this->checkKey($key);
         if (! $key->has('d')) {
-            throw new InvalidArgumentException('The key is not a private key.');
+            throw new InvalidKeyException('The key is not a private key.');
         }
 
         $priv = RSAKey::createFromJWK($key);
@@ -60,11 +62,11 @@ abstract readonly class RSAPKCS1 implements SignatureAlgorithm
     private function checkKey(JWK $key): void
     {
         if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
-            throw new InvalidArgumentException('Wrong key type.');
+            throw new InvalidKeyException('Wrong key type.');
         }
         foreach (['n', 'e'] as $k) {
             if (! $key->has($k)) {
-                throw new InvalidArgumentException(sprintf('The key parameter "%s" is missing.', $k));
+                throw new InvalidKeyException(sprintf('The key parameter "%s" is missing.', $k));
             }
         }
     }

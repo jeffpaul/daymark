@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeySetException;
 use Daymark\Vendor\Jose\Component\Core\JWKSet;
 use Daymark\Vendor\Jose\Component\Core\Util\JsonConverter;
 use Daymark\Vendor\Jose\Component\KeyManagement\Analyzer\KeyAnalyzerManager;
@@ -83,11 +83,11 @@ final class KeysetAnalyzerCommand extends Command
     {
         $jwkset = $input->getArgument('jwkset');
         if (! is_string($jwkset)) {
-            throw new InvalidArgumentException('Invalid JWKSet');
+            throw new InvalidKeySetException('Invalid JWKSet');
         }
-        $json = JsonConverter::decode($jwkset);
+        $json = JsonConverter::decode($jwkset, true);
         if (! is_array($json)) {
-            throw new InvalidArgumentException('Invalid JWKSet');
+            throw new InvalidKeySetException('Invalid JWKSet');
         }
 
         return JWKSet::createFromKeyData($json);

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
-use Daymark\Vendor\Jose\Component\KeyManagement\JWKFactory;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -53,7 +52,8 @@ final class SecretKeyGeneratorCommand extends GeneratorCommand
         }
         $args = $this->getOptions($input);
 
-        $jwk = JWKFactory::createFromSecret($secret, $args);
+        $jwk = $this->getJwkFactory()
+            ->fromSecret($secret, $args);
         $this->prepareJsonOutput($input, $output, $jwk);
 
         return self::SUCCESS;

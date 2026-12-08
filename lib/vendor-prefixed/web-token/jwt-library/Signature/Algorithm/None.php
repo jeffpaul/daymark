@@ -4,43 +4,23 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature\Algorithm;
 
-use InvalidArgumentException;
-use Daymark\Vendor\Jose\Component\Core\JWK;
-use Override;
-use function in_array;
+use Daymark\Vendor\Jose\Unsecured\Signature\None as DeprecatedNone;
+use function daymark_vendor_trigger_deprecation as trigger_deprecation;
 
-final readonly class None implements SignatureAlgorithm
+/**
+ * @deprecated since 4.3.0, will be removed in 5.0.0. The "none" algorithm moved to the "web-token/jwt-unsecured"
+ *             package: use Daymark\Vendor\Jose\Unsecured\Signature\None instead.
+ */
+final readonly class None extends DeprecatedNone
 {
-    #[Override]
-    public function allowedKeyTypes(): array
+    public function __construct()
     {
-        return ['none'];
-    }
-
-    #[Override]
-    public function sign(JWK $key, string $input): string
-    {
-        $this->checkKey($key);
-
-        return '';
-    }
-
-    #[Override]
-    public function verify(JWK $key, string $input, string $signature): bool
-    {
-        return $signature === '';
-    }
-
-    #[Override]
-    public function name(): string
-    {
-        return 'none';
-    }
-
-    private function checkKey(JWK $key): void
-    {
-        if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
-            throw new InvalidArgumentException('Wrong key type.');
-        }
+        daymark_vendor_trigger_deprecation(
+            'web-token/jwt-framework',
+            '4.3.0',
+            'The class "%s" is deprecated and will be removed in 5.0.0. The "none" algorithm is now shipped by the "web-token/jwt-unsecured" package: require it and use "%s" instead.',
+            self::class,
+            DeprecatedNone::class
+        );
     }
 }

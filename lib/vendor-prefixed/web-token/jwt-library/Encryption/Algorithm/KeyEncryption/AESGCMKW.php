@@ -5,15 +5,20 @@ declare(strict_types=1);
 namespace Daymark\Vendor\Jose\Component\Encryption\Algorithm\KeyEncryption;
 
 use AESKW\Wrapper as WrapperInterface;
-use InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\DecryptionFailedException;
+use Daymark\Vendor\Jose\Component\Core\Exception\EncryptionFailedException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidHeaderParameterException;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidKeyException;
+use Daymark\Vendor\Jose\Component\Core\Exception\MissingDependencyException;
 use Daymark\Vendor\Jose\Component\Core\JWK;
 use Daymark\Vendor\Jose\Component\Core\Util\Base64UrlSafe;
 use Override;
-use RuntimeException;
 use function extension_loaded;
 use function in_array;
 use function is_string;
 use function sprintf;
+use function strlen;
+use function daymark_vendor_trigger_deprecation as trigger_deprecation;
 use const OPENSSL_RAW_DATA;
 
 abstract readonly class AESGCMKW implements KeyWrapping
@@ -21,10 +26,10 @@ abstract readonly class AESGCMKW implements KeyWrapping
     public function __construct()
     {
         if (! extension_loaded('openssl')) {
-            throw new RuntimeException('Please install the OpenSSL extension');
+            throw new MissingDependencyException('Please install the OpenSSL extension');
         }
         if (! interface_exists(WrapperInterface::class)) {
-            throw new RuntimeException('Please install "spomky-labs/aes-key-wrap" to use AES-KW algorithms');
+            throw new MissingDependencyException('Please install "spomky-labs/aes-key-wrap" to use AES-KW algorithms');
         }
     }
 
@@ -42,6 +47,7 @@ abstract readonly class AESGCMKW implements KeyWrapping
     public function wrapKey(JWK $key, string $cek, array $completeHeader, array &$additionalHeader): string
     {
         $kek = $this->getKey($key);
+        $this->deprecateLongerKey(strlen($kek) * 8);
         $iv = random_bytes(96 / 8);
         $additionalHeader['iv'] = Base64UrlSafe::encodeUnpadded($iv);
 
@@ -49,7 +55,7 @@ abstract readonly class AESGCMKW implements KeyWrapping
         $tag = '';
         $encrypted_cek = openssl_encrypt($cek, $mode, $kek, OPENSSL_RAW_DATA, $iv, $tag, '');
         if ($encrypted_cek === false) {
-            throw new RuntimeException('Unable to encrypt the CEK');
+            throw new EncryptionFailedException('Unable to encrypt the CEK');
         }
         $additionalHeader['tag'] = Base64UrlSafe::encodeUnpadded($tag);
 
@@ -63,21 +69,25 @@ abstract readonly class AESGCMKW implements KeyWrapping
     public function unwrapKey(JWK $key, string $encrypted_cek, array $completeHeader): string
     {
         $kek = $this->getKey($key);
-        (isset($completeHeader['iv']) && is_string($completeHeader['iv'])) || throw new InvalidArgumentException(
+        (isset($completeHeader['iv']) && is_string($completeHeader['iv'])) || throw new InvalidHeaderParameterException(
             'Parameter "iv" is missing.'
         );
-        (isset($completeHeader['tag']) && is_string($completeHeader['tag'])) || throw new InvalidArgumentException(
+        (isset($completeHeader['tag']) && is_string($completeHeader['tag'])) || throw new InvalidHeaderParameterException(
             'Parameter "tag" is missing.'
         );
 
         $tag = Base64UrlSafe::decodeNoPadding($completeHeader['tag']);
         $iv = Base64UrlSafe::decodeNoPadding($completeHeader['iv']);
+        if (strlen($tag) !== 16) {
+            throw new DecryptionFailedException('Unable to decrypt the CEK');
+        }
 
         $mode = sprintf('aes-%d-gcm', $this->getKeySize());
         $cek = openssl_decrypt($encrypted_cek, $mode, $kek, OPENSSL_RAW_DATA, $iv, $tag, '');
         if ($cek === false) {
-            throw new RuntimeException('Unable to decrypt the CEK');
+            throw new DecryptionFailedException('Unable to decrypt the CEK');
         }
+        $this->deprecateLongerKey(strlen($kek) * 8);
 
         return $cek;
     }
@@ -91,18 +101,40 @@ abstract readonly class AESGCMKW implements KeyWrapping
     protected function getKey(JWK $key): string
     {
         if (! in_array($key->get('kty'), $this->allowedKeyTypes(), true)) {
-            throw new InvalidArgumentException('Wrong key type.');
+            throw new InvalidKeyException('Wrong key type.');
         }
         if (! $key->has('k')) {
-            throw new InvalidArgumentException('The key parameter "k" is missing.');
+            throw new InvalidKeyException('The key parameter "k" is missing.');
         }
         $k = $key->get('k');
         if (! is_string($k)) {
-            throw new InvalidArgumentException('The key parameter "k" is invalid.');
+            throw new InvalidKeyException('The key parameter "k" is invalid.');
+        }
+        $k = Base64UrlSafe::decodeNoPadding($k);
+        if (strlen($k) * 8 < $this->getKeySize()) {
+            throw new InvalidKeyException('Invalid key length.');
         }
 
-        return Base64UrlSafe::decodeNoPadding($k);
+        return $k;
     }
 
     abstract protected function getKeySize(): int;
+
+    /**
+     * Only called with a key that protects the CEK, so that the other keys of a key set tried on a token are not reported.
+     */
+    private function deprecateLongerKey(int $keyLength): void
+    {
+        if ($keyLength <= $this->getKeySize()) {
+            return;
+        }
+        daymark_vendor_trigger_deprecation(
+            'web-token/jwt-library',
+            '4.3.0',
+            'Using a key of %d bits with "%s" is deprecated and will not be possible in 5.0.0: the key must have exactly %d bits.',
+            $keyLength,
+            $this->name(),
+            $this->getKeySize()
+        );
+    }
 }

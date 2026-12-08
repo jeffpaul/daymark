@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Console;
 
-use InvalidArgumentException;
-use Daymark\Vendor\Jose\Component\KeyManagement\JWKFactory;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
 use Override;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputArgument;
@@ -31,7 +30,8 @@ final class RsaKeyGeneratorCommand extends GeneratorCommand
             throw new InvalidArgumentException('Invalid size');
         }
 
-        $jwk = JWKFactory::createRSAKey($size, $args);
+        $jwk = $this->getJwkFactory()
+            ->rsa($size, $args);
         $this->prepareJsonOutput($input, $output, $jwk);
 
         return self::SUCCESS;

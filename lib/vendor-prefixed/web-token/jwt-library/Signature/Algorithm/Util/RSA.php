@@ -4,16 +4,17 @@ declare(strict_types=1);
 
 namespace Daymark\Vendor\Jose\Component\Signature\Algorithm\Util;
 
-use InvalidArgumentException;
-use Daymark\Vendor\Jose\Component\Core\Util\BigInteger;
+use Daymark\Vendor\Jose\Component\Core\Exception\InvalidArgumentException;
+use Daymark\Vendor\Jose\Component\Core\Exception\MissingDependencyException;
+use Daymark\Vendor\Jose\Component\Core\Exception\RuntimeException;
+use Daymark\Vendor\Jose\Component\Core\Exception\UnsupportedAlgorithmException;
 use Daymark\Vendor\Jose\Component\Core\Util\Hash;
 use Daymark\Vendor\Jose\Component\Core\Util\RSAKey;
-use RuntimeException;
+use SensitiveParameter;
 use function chr;
 use function extension_loaded;
 use function ord;
 use function strlen;
-use const STR_PAD_LEFT;
 
 /**
  * @internal
@@ -41,7 +42,7 @@ final readonly class RSA
 
             case self::SIGNATURE_PKCS1:
                 if (! extension_loaded('openssl')) {
-                    throw new RuntimeException('Please install the OpenSSL extension');
+                    throw new MissingDependencyException('Please install the OpenSSL extension');
                 }
                 $result = openssl_sign($message, $signature, $key->toPEM(), $hash);
                 if (! $result) {
@@ -51,7 +52,7 @@ final readonly class RSA
                 return $signature;
 
             default:
-                throw new InvalidArgumentException('Unsupported mode.');
+                throw new UnsupportedAlgorithmException('Unsupported mode.');
         }
     }
 
@@ -63,9 +64,7 @@ final readonly class RSA
     public static function signWithPSS(RSAKey $key, string $message, string $hash): string
     {
         $em = self::encodeEMSAPSS($message, 8 * $key->getModulusLength() - 1, Hash::get($hash));
-        $message = BigInteger::createFromBinaryString($em);
-        $signature = RSAKey::exponentiate($key, $message);
-        $result = self::convertIntegerToOctetString($signature, $key->getModulusLength());
+        $result = RSAKey::applyPrivateKey($key, $em);
         if ($result === '') {
             throw new InvalidArgumentException('Invalid signature.');
         }
@@ -73,45 +72,44 @@ final readonly class RSA
         return $result;
     }
 
-    public static function verify(RSAKey $key, string $message, string $signature, string $hash, int $mode): bool
-    {
+    public static function verify(
+        RSAKey $key,
+        #[SensitiveParameter]
+        string $message,
+        string $signature,
+        string $hash,
+        int $mode
+    ): bool {
         switch ($mode) {
             case self::SIGNATURE_PSS:
                 return self::verifyWithPSS($key, $message, $signature, $hash);
             case self::SIGNATURE_PKCS1:
                 if (! extension_loaded('openssl')) {
-                    throw new RuntimeException('Please install the OpenSSL extension');
+                    throw new MissingDependencyException('Please install the OpenSSL extension');
                 }
                 return openssl_verify($message, $signature, $key->toPEM(), $hash) === 1;
             default:
-                throw new InvalidArgumentException('Unsupported mode.');
+                throw new UnsupportedAlgorithmException('Unsupported mode.');
         }
     }
 
     /**
      * Verifies a signature.
      */
-    public static function verifyWithPSS(RSAKey $key, string $message, string $signature, string $hash): bool
-    {
+    public static function verifyWithPSS(
+        RSAKey $key,
+        #[SensitiveParameter]
+        string $message,
+        string $signature,
+        string $hash
+    ): bool {
         if (strlen($signature) !== $key->getModulusLength()) {
             throw new RuntimeException();
         }
-        $s2 = BigInteger::createFromBinaryString($signature);
-        $m2 = RSAKey::exponentiate($key, $s2);
-        $em = self::convertIntegerToOctetString($m2, $key->getModulusLength());
+        $em = RSAKey::applyPublicKey($key, $signature);
         $modBits = 8 * $key->getModulusLength();
 
         return self::verifyEMSAPSS($message, $em, $modBits - 1, Hash::get($hash));
-    }
-
-    private static function convertIntegerToOctetString(BigInteger $x, int $xLen): string
-    {
-        $x = $x->toBytes();
-        if (strlen($x) > $xLen) {
-            throw new RuntimeException();
-        }
-
-        return str_pad($x, $xLen, chr(0), STR_PAD_LEFT);
     }
 
     /**
@@ -157,7 +155,7 @@ final readonly class RSA
     /**
      * EMSA-PSS-VERIFY.
      */
-    private static function verifyEMSAPSS(string $m, string $em, int $emBits, Hash $hash): bool
+    private static function verifyEMSAPSS(#[SensitiveParameter] string $m, string $em, int $emBits, Hash $hash): bool
     {
         $emLen = ($emBits + 1) >> 3;
         $sLen = $hash->getLength();
