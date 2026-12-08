@@ -4,7 +4,7 @@
     'name' => 'jeffpaul/daymark-bundled-libraries',
     'pretty_version' => 'dev-main',
     'version' => 'dev-main',
-    'reference' => '531954dcdb0714f96aa7e5746ed00ed8c3169108',
+    'reference' => '562409f3341d825d7a635607b6c0c9aa50021137',
     'type' => 'library',
     'install_path' => __DIR__ . '/../',
     'aliases' => 
@@ -40,9 +40,9 @@
     ),
     'nyholm/psr7' => 
     array (
-      'pretty_version' => '1.8.2',
-      'version' => '1.8.2.0',
-      'reference' => 'a71f2b11690f4b24d099d6b16690a90ae14fc6f3',
+      'pretty_version' => '1.8.3',
+      'version' => '1.8.3.0',
+      'reference' => '26c1581611614447a5ff753a450390a23f3e323e',
       'type' => 'library',
       'install_path' => __DIR__ . '/../nyholm/psr7',
       'aliases' => 
@@ -172,9 +172,9 @@
     ),
     'symfony/deprecation-contracts' => 
     array (
-      'pretty_version' => 'v3.7.1',
-      'version' => '3.7.1.0',
-      'reference' => 'f3202fa1b5097b0af062dc978b32ecf63404e31d',
+      'pretty_version' => 'v3.8.1',
+      'version' => '3.8.1.0',
+      'reference' => 'feb1edf4e546af3b85c5caebe8359a20db230ca3',
       'type' => 'library',
       'install_path' => __DIR__ . '/../symfony/deprecation-contracts',
       'aliases' => 
