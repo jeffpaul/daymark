@@ -22,8 +22,7 @@ can't act on them.
 
 ### Added
 
-- A toggle under Appearance on the Me screen now lets each user turn on the WordPress masterbar, including its WP Apps menu for switching between apps on your site. It is off by default so Daymark keeps its usual app appearance. ([#640](https://github.com/jeffpaul/daymark/pull/640))
-
+- Use the WP App framework for Daymark which takes over the offline handling and introduces compatibility with other WP Apps. ([#640](https://github.com/jeffpaul/daymark/pull/640))
 - The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - On Posts -> All Posts in wp-admin, the small icon to the left of each post's title now says what it means when you hover over it with a mouse, such as "Format: Image" or "Format: Standard". ([#657](https://github.com/jeffpaul/daymark/pull/657))
 - The Bookmarks button on Explore now shows how many posts you have saved, in a small bubble on its corner, so you can tell at a glance there is something to come back to. With nothing saved, it shows nothing. ([#636](https://github.com/jeffpaul/daymark/pull/636))
@@ -54,8 +53,6 @@ can't act on them.
 - Push updates (WebSub) from the sites you follow now arrive. Daymark was looking for the hub's signature under the wrong header name, so it turned every push away and new posts only showed up at the next scheduled check. ([#652](https://github.com/jeffpaul/daymark/pull/652))
 - On WordPress 7.2, which redesigns the block editor's Post sidebar, "Set featured content" and the Note length row now look like the controls around them again: the button gets the same dashed blue outline as "Set featured image", and the row gets the same grey label and bold value as Status and Format. Nothing changes on WordPress 7.0 or 7.1. ([#647](https://github.com/jeffpaul/daymark/pull/647))
 - With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should. ([#645](https://github.com/jeffpaul/daymark/pull/645), [#649](https://github.com/jeffpaul/daymark/pull/649))
-- Daymark now appears in the WP Apps launcher and shows the masterbar when opened in a browser.
-
 - Daymark's page on wordpress.org no longer cuts off its description and its changelog. Both were longer than wordpress.org shows, so the list of outside services stopped partway through and the changelog stopped inside an older release. The details of what your site sends to sites you follow now sit in the FAQ, and the changelog lists the three most recent releases. ([#630](https://github.com/jeffpaul/daymark/pull/630))
 - Following a site now finds its feed when the page writes its feed link without quotes, as many speed-optimized sites do. Before, Daymark could miss it. A feed link the site has commented out is no longer offered. ([#644](https://github.com/jeffpaul/daymark/pull/644))
 - The Daymark logo at the top of Timeline, Explore, Notifications and Me is bigger. It was drawn so small that it looked tiny on a phone, next to a screen name set much larger. The header stays the same height, so nothing below it moves. ([#654](https://github.com/jeffpaul/daymark/pull/654))

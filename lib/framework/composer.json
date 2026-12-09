@@ -3,7 +3,7 @@
     "description": "Shared WP App runtime bundled with Daymark.",
     "license": "GPL-2.0-or-later",
     "require": {
-        "akirk/wp-app": "^2.3"
+        "akirk/wp-app": "^2.4"
     },
     "config": {
         "vendor-dir": "packages",
