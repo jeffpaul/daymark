@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7740dda6f9959b32b542fd9b72961ada",
+    "content-hash": "f4f0776616e5e7cf038b0996415ced3b",
     "packages": [
         {
             "name": "akirk/wp-app",
-            "version": "v2.3.0",
+            "version": "v2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/akirk/wp-app.git",
-                "reference": "0836ec1868af4266eb86bfdb303311ae5656fdc3"
+                "reference": "d19fb1a575ba1a8a59c80a3ae0102ff5d97c2409"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/akirk/wp-app/zipball/0836ec1868af4266eb86bfdb303311ae5656fdc3",
-                "reference": "0836ec1868af4266eb86bfdb303311ae5656fdc3",
+                "url": "https://api.github.com/repos/akirk/wp-app/zipball/d19fb1a575ba1a8a59c80a3ae0102ff5d97c2409",
+                "reference": "d19fb1a575ba1a8a59c80a3ae0102ff5d97c2409",
                 "shasum": ""
             },
             "require": {
@@ -35,6 +35,8 @@
                     "src/class-openstation.php",
                     "src/class-registry.php",
                     "src/class-settings.php",
+                    "src/class-reporting.php",
+                    "src/class-reporting-profile.php",
                     "src/class-pwa.php",
                     "src/class-router.php",
                     "src/class-masterbar.php",
@@ -59,9 +61,9 @@
             "description": "A framework to build frontend apps on WordPress with routing, admin bar integration, and theme isolation",
             "support": {
                 "issues": "https://github.com/akirk/wp-app/issues",
-                "source": "https://github.com/akirk/wp-app/tree/v2.3.0"
+                "source": "https://github.com/akirk/wp-app/tree/v2.4.0"
             },
-            "time": "2026-11-23T16:18:39+00:00"
+            "time": "2026-12-03T15:36:58+00:00"
         }
     ],
     "packages-dev": [],
