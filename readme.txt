@@ -307,6 +307,7 @@ Mostly, for the part that matters most: creating a Mark works fully offline once
 **Developer**
 
 * Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit.
+* The release step that sends a new version to wordpress.org now waits up to an hour for wordpress.org to finish saving it, in place of ten minutes. The 0.23.0 upload stopped at the ten-minute mark twice and had to be sent by hand.
 * The translation check and the browser tests on pull requests pass again. Both began failing on every pull request with WP-CLI 3.0: it stopped reading twelve of the notes that explain a placeholder to translators, and its test web server stopped serving a plugin that is linked into the site. Each note now sits directly above its text, and the browser tests copy the plugin in.
 * The library Daymark uses to build push notification requests is updated to its newest release, which refuses a line break hidden in a request's headers or address. Daymark never sends one, so push notifications work as before.
 * The library Daymark uses to send push notifications, web-push-php, is updated to 11.0.1, along with the signing and key libraries beneath it. Push notifications are made and sent the same way as before.
