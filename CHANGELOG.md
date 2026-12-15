@@ -20,6 +20,10 @@ can't act on them.
 
 ## [Unreleased]
 
+## [0.24.0] - 2026-12-15
+
+Daymark 0.24.0 makes room for bigger screens and for help from an AI agent, while everything you post still lives on your own site first. On an iPad, a laptop or an open foldable phone, the tabs move to a rail down the side and the column of posts is wider. An AI agent you connect to your site can post a Mark, catch you up on the sites you follow, and tell you who responded. Following friends' own sites gets quicker: pictures load as you scroll and at a size that fits your screen, and push updates from the sites you follow now arrive. You can also try Daymark from its wordpress.org page before installing it, and show the app in any font from your site's Font Library.
+
 ### Added
 
 - The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
@@ -919,7 +923,8 @@ Daymark 0.22.0 makes posting from your phone to your own site feel more like a s
 - Optional AI Assist (captions, alt text, tags) via the WordPress 7.0 AI Client.
 - Timeline and per-type views as both shortcodes and dynamic blocks.
 
-[unreleased]: https://github.com/jeffpaul/daymark/compare/0.23.0...HEAD
+[unreleased]: https://github.com/jeffpaul/daymark/compare/0.24.0...HEAD
+[0.24.0]: https://github.com/jeffpaul/daymark/compare/0.23.0...0.24.0
 [0.23.0]: https://github.com/jeffpaul/daymark/compare/0.22.0...0.23.0
 [0.22.0]: https://github.com/jeffpaul/daymark/compare/0.21.0...0.22.0
 [0.21.0]: https://github.com/jeffpaul/daymark/compare/0.20.0...0.21.0
