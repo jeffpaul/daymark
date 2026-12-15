@@ -1701,6 +1701,12 @@
 	const FOLLOW_GLYPH =
 		'<path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line>';
 
+	// Feather "thermometer" and "camera": a Check In's weather and a photo's
+	// camera details on the full post view (renderMarkDetails()).
+	const WEATHER_GLYPH = '<path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>';
+	const CAMERA_GLYPH =
+		'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle>';
+
 	function statIcon(glyph) {
 		return `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${glyph}</svg>`;
 	}
@@ -16463,9 +16469,10 @@
 	// Deliberately doesn't repeat the kind as a text label the way this
 	// line used to for a Mark (TYPE_LABELS[item.type]) — the rail's own
 	// type icon (see renderTypeIcon()) already says that now, so the text
-	// stays free for what the icon can't show. Camera and weather metadata
-	// stay server-stored-only for now — deliberately not rendered here, to keep
-	// this compact card from getting cluttered. The timestamp and the site
+	// stays free for what the icon can't show. A Check In's weather and a
+	// photo's camera details are deliberately not rendered here, to keep
+	// this compact card from getting cluttered; the full post view shows
+	// them (renderMarkDetails(), issue #589). The timestamp and the site
 	// name aren't part of this line either — see renderCardTimestampRow(),
 	// rendered as their own bottom row instead. A subscription post's own
 	// author (item.author) used to render here too, but for most
@@ -16487,6 +16494,32 @@
 			);
 		}
 		return parts.join(' &middot; ');
+	}
+
+	// A Mark's weather (a Check In) and camera details (a photo), as a short
+	// list on the full post view (issue #589). The server builds each line's
+	// text (Daymark_Mark_Details, in prepare_mark_summary()), the same text
+	// the Mark's public page shows, and leaves out what this reader may not
+	// see. Returns '' for a Mark with neither.
+	function renderMarkDetails(item) {
+		const rows = [];
+		if (item.weather && item.weather.label) {
+			rows.push(['weather', WEATHER_GLYPH, __('Weather', 'daymark'), item.weather.label]);
+		}
+		if (item.camera && item.camera.label) {
+			rows.push(['camera', CAMERA_GLYPH, __('Camera', 'daymark'), item.camera.label]);
+		}
+		if (!rows.length) {
+			return '';
+		}
+		return `<ul class="daymark-postview-details">${rows
+			.map(
+				([kind, glyph, name, label]) =>
+					`<li class="daymark-postview-details__item daymark-postview-details__item--${kind}">${statIcon(
+						glyph
+					)}<span class="daymark-visually-hidden">${esc(name)}: </span><span>${esc(label)}</span></li>`
+			)
+			.join('')}</ul>`;
 	}
 
 	// A card's timestamp, on its own row at the bottom of the card, aligned
@@ -17212,6 +17245,7 @@
 					<span class="daymark-visually-hidden">${esc(__('Loading post', 'daymark'))}</span>
 				</div>
 				<div class="daymark-postview-meta">
+					${isMark ? renderMarkDetails(item) : ''}
 					${renderCardTimestampRow(item, siteLabel)}
 					${isMark ? '' : '<p class="daymark-engagement-note" data-engagement-note hidden></p>'}
 					${hasRouting ? `<div class="daymark-recent__routing" data-routing-panel="${id}" hidden></div>` : ''}

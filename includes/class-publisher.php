@@ -302,12 +302,15 @@ class Daymark_Publisher {
 	 * __(). The label is stored at publish time, so it stays in the
 	 * language the site used when the Mark was published.
 	 *
+	 * Public so Daymark_Mark_Details can name a saved code in the language
+	 * in use when the Mark is shown.
+	 *
 	 * @since 0.11.0
 	 *
 	 * @param int $code WMO weather code.
 	 * @return string Label, or '—' for an unmapped code.
 	 */
-	private static function weather_condition_label( int $code ): string {
+	public static function weather_condition_label( int $code ): string {
 		switch ( $code ) {
 			case 0:
 				return _x( 'Clear', 'weather', 'daymark' );
@@ -951,7 +954,10 @@ class Daymark_Publisher {
 		// per-helper docblocks below for how each degrades to "field simply
 		// absent" on failure.
 		if ( ! empty( $camera_info['camera'] ) ) {
-			update_post_meta( $post_id, '_daymark_camera', wp_json_encode( $camera_info['camera'] ) );
+			// Slashed, as update_post_meta() strips slashes: without it the JSON
+			// escapes of a quote mark or a non-English letter in a camera's
+			// name were lost, and the value could no longer be read.
+			update_post_meta( $post_id, '_daymark_camera', wp_slash( (string) wp_json_encode( $camera_info['camera'] ) ) );
 		}
 
 		if ( null !== $captured_at ) {
@@ -976,7 +982,7 @@ class Daymark_Publisher {
 			$weather = $this->fetch_weather( (float) $location['lat'], (float) $location['lng'] );
 
 			if ( null !== $weather ) {
-				update_post_meta( $post_id, '_daymark_weather', wp_json_encode( $weather ) );
+				update_post_meta( $post_id, '_daymark_weather', wp_slash( (string) wp_json_encode( $weather ) ) );
 				$this->maybe_bridge_weather_to_simple_location( $post_id, $weather );
 			}
 
@@ -1415,7 +1421,10 @@ class Daymark_Publisher {
 		// for the full rationale). Weather is fetched at most once per Mark
 		// (see the location block below), never on every edit or autosave.
 		if ( ! empty( $camera_info['camera'] ) ) {
-			update_post_meta( $post_id, '_daymark_camera', wp_json_encode( $camera_info['camera'] ) );
+			// Slashed, as update_post_meta() strips slashes: without it the JSON
+			// escapes of a quote mark or a non-English letter in a camera's
+			// name were lost, and the value could no longer be read.
+			update_post_meta( $post_id, '_daymark_camera', wp_slash( (string) wp_json_encode( $camera_info['camera'] ) ) );
 		}
 
 		if ( null !== $captured_at ) {
@@ -1444,7 +1453,7 @@ class Daymark_Publisher {
 				$weather = $this->fetch_weather( (float) $location['lat'], (float) $location['lng'] );
 
 				if ( null !== $weather ) {
-					update_post_meta( $post_id, '_daymark_weather', wp_json_encode( $weather ) );
+					update_post_meta( $post_id, '_daymark_weather', wp_slash( (string) wp_json_encode( $weather ) ) );
 					$this->maybe_bridge_weather_to_simple_location( $post_id, $weather );
 				}
 			}

@@ -1181,6 +1181,46 @@ class Test_Publisher extends WP_UnitTestCase {
 		$this->assertSame( '0.005', $camera['shutter_speed'] );
 	}
 
+	/**
+	 * A camera name with a quote mark or a non-English letter is saved so
+	 * it reads back whole: update_post_meta() strips slashes, which used to
+	 * take the JSON escapes with them.
+	 */
+	public function test_camera_metadata_keeps_quotes_and_non_english_letters() {
+		$filter = static function ( $metadata ) {
+			$metadata['image_meta'] = array(
+				'camera' => 'Kamera "Müller" 6×7',
+			);
+			return $metadata;
+		};
+		add_filter( 'wp_generate_attachment_metadata', $filter );
+
+		$fixture = __DIR__ . '/e2e/fixtures/test-image.png';
+		$tmp     = wp_tempnam( 'daymark-camera-name-' ) . '.png';
+		copy( $fixture, $tmp );
+
+		$publisher = new Daymark_Publisher();
+		$post_id   = (int) $publisher->publish(
+			array( 'caption' => 'With an unusual camera name' ),
+			array(
+				'files' => array(
+					'name'     => 'camera-name.png',
+					'type'     => 'image/png',
+					'tmp_name' => $tmp,
+					'error'    => UPLOAD_ERR_OK,
+					'size'     => filesize( $tmp ),
+				),
+			)
+		);
+
+		remove_filter( 'wp_generate_attachment_metadata', $filter );
+
+		$camera = json_decode( (string) get_post_meta( $post_id, '_daymark_camera', true ), true );
+
+		$this->assertSame( 'Kamera "Müller" 6×7', $camera['camera'] );
+		$this->assertSame( 'Kamera "Müller" 6×7', Daymark_Mark_Details::camera( $post_id )['label'] );
+	}
+
 	/** An attachment with no useful EXIF camera fields stores nothing. */
 	public function test_camera_metadata_not_stored_when_no_useful_fields() {
 		$fixture = __DIR__ . '/e2e/fixtures/test-image.png';
@@ -2219,6 +2259,44 @@ class Test_Publisher extends WP_UnitTestCase {
 			array( 'temperature' => 21.5 ),
 			Sloc_Weather_Data::$calls[0][3]
 		);
+	}
+
+	/**
+	 * With Simple Location active and holding its own copy of a Check In's
+	 * weather, that plugin shows it on the post's page, so Daymark's public
+	 * details line leaves the weather out (issue #589). The camera line and
+	 * the app's own copy of the weather are unaffected.
+	 */
+	public function test_public_details_leave_weather_to_simple_location() {
+		$this->define_sloc_weather_stub();
+
+		$post_id = (int) self::factory()->post->create( array( 'post_status' => 'publish' ) );
+		update_post_meta( $post_id, '_daymark_is_mark', '1' );
+		update_post_meta( $post_id, '_daymark_primary_type', 'checkin' );
+		update_post_meta(
+			$post_id,
+			'_daymark_weather',
+			wp_json_encode(
+				array(
+					'temperature' => 21.5,
+					'unit'        => 'C',
+					'condition'   => 'Mostly clear',
+					'code'        => 1,
+				)
+			)
+		);
+		update_post_meta( $post_id, '_daymark_camera', wp_json_encode( array( 'camera' => 'iPhone 16 Pro' ) ) );
+
+		// No copy in Simple Location's data: Daymark shows the weather itself.
+		$this->assertStringContainsString( 'Mostly clear', Daymark_Mark_Details::public_markup( $post_id ) );
+
+		update_post_meta( $post_id, 'weather_temperature', 21.5 );
+
+		$markup = Daymark_Mark_Details::public_markup( $post_id );
+
+		$this->assertStringNotContainsString( 'Mostly clear', $markup );
+		$this->assertStringContainsString( 'iPhone 16 Pro', $markup );
+		$this->assertNotNull( Daymark_Mark_Details::weather( $post_id ) );
 	}
 
 	/**

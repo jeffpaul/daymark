@@ -41,6 +41,12 @@ final class Daymark_Settings {
 	public const PUBLISH_LOCATION = 'daymark_publish_location_publicly';
 
 	/**
+	 * Option: show a Check In's weather and a photo's camera details on
+	 * the Mark's public page.
+	 */
+	public const SHOW_DETAILS = 'daymark_show_details_publicly';
+
+	/**
 	 * Option: hold replies Daymark imports for moderation.
 	 */
 	public const HOLD_IMPORTED_REPLIES = 'daymark_hold_imported_replies';
@@ -143,6 +149,7 @@ final class Daymark_Settings {
 			self::CAPTURE_WEATHER,
 			self::CAPTURE_CAMERA,
 			self::PUBLISH_LOCATION,
+			self::SHOW_DETAILS,
 			self::HOLD_IMPORTED_REPLIES,
 			self::AI_AUTO_SUGGEST,
 			self::TEXT_TO_SPEECH,
@@ -327,6 +334,31 @@ final class Daymark_Settings {
 		 * @param int  $post_id          Mark post ID (0 when asked about the site as a whole).
 		 */
 		return (bool) apply_filters( 'daymark_publish_location_publicly', (bool) get_option( self::PUBLISH_LOCATION, false ), $post_id );
+	}
+
+	/**
+	 * Whether a Mark's public page shows its weather and camera details
+	 * (Daymark_Mark_Details). The app's full post view always shows them
+	 * to whoever can edit the Mark.
+	 *
+	 * @param int $post_id Mark post ID, or 0 when asking about the site.
+	 * @return bool
+	 */
+	public static function show_details_publicly( int $post_id = 0 ): bool {
+		/**
+		 * Whether a Check In's weather and a photo's camera details are
+		 * shown in a line under the Mark on its own public page.
+		 *
+		 * Defaults to the `daymark_show_details_publicly` option (on by
+		 * default). When off, only someone who can edit the Mark sees
+		 * them, in the app.
+		 *
+		 * @since 0.25.0
+		 *
+		 * @param bool $show    Defaults to the `daymark_show_details_publicly` option.
+		 * @param int  $post_id Mark post ID (0 when asked about the site as a whole).
+		 */
+		return (bool) apply_filters( 'daymark_show_details_publicly', (bool) get_option( self::SHOW_DETAILS, true ), $post_id );
 	}
 
 	/**

@@ -6335,6 +6335,33 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	gap: var(--daymark-spacing-xs);
 }
 
+/* A Check In's weather and a photo's camera details (issue #589): one
+   quiet line each, an icon then the text, above the site name and date.
+   A long camera line wraps under its own text, not under the icon. */
+.daymark-postview-details {
+	display: flex;
+	flex-direction: column;
+	gap: var(--daymark-spacing-xs);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	font-size: 0.875rem;
+	line-height: 1.45;
+	color: var(--daymark-text-muted);
+}
+
+.daymark-postview-details__item {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--daymark-spacing-xs);
+}
+
+.daymark-postview-details__item svg {
+	flex: none;
+	/* Centers the 14px icon on the first line of text. */
+	margin-block-start: calc((1.45em - 14px) / 2);
+}
+
 /* Why Like or Comment can't reach a followed post's site (issue #561),
    with a link to the fix when the viewer can make it. */
 .daymark-engagement-note {

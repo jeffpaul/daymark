@@ -33,6 +33,7 @@ class Test_Settings extends WP_UnitTestCase {
 		$this->assertTrue( Daymark_Settings::capture_weather() );
 		$this->assertTrue( Daymark_Settings::capture_camera_metadata() );
 		$this->assertFalse( Daymark_Settings::publish_location_publicly() );
+		$this->assertTrue( Daymark_Settings::show_details_publicly() );
 		$this->assertSame( 1, Daymark_Settings::imported_reply_approved() );
 		$this->assertTrue( Daymark_Settings::ai_auto_suggest() );
 		$this->assertSame( DAY_IN_SECONDS, Daymark_Settings::poll_interval() );
@@ -92,7 +93,7 @@ class Test_Settings extends WP_UnitTestCase {
 
 	/** Uninstall's list covers every option this class reads. */
 	public function test_options_lists_every_setting(): void {
-		$this->assertCount( 15, array_unique( Daymark_Settings::options() ) );
+		$this->assertCount( 16, array_unique( Daymark_Settings::options() ) );
 	}
 
 	/** The app config carries the AI auto-suggest and location capture settings. */
