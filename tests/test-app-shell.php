@@ -11,13 +11,14 @@
  */
 class Test_App_Shell extends WP_UnitTestCase {
 
-	private function render_shell( string $role = 'author' ): string {
+	private function render_shell( string $role = 'author', bool $masterbar = false ): string {
 		// Fresh script/style registries: WP_Scripts marks handles as done
 		// after printing, which would blank a second render in-process.
 		unset( $GLOBALS['wp_scripts'], $GLOBALS['wp_styles'] );
 
 		$user_id = self::factory()->user->create( array( 'role' => $role ) );
 		wp_set_current_user( $user_id );
+		update_user_meta( $user_id, Daymark_Settings::SHOW_MASTERBAR, $masterbar );
 
 		$this->go_to( '/' );
 		set_query_var( 'wp_app_path', Daymark_Routes::app_base() );
@@ -31,7 +32,7 @@ class Test_App_Shell extends WP_UnitTestCase {
 
 	/** Framework navigation scripts must work under the shell's strict CSP. */
 	public function test_masterbar_script_has_the_shell_nonce() {
-		$html = $this->render_shell();
+		$html = $this->render_shell( 'author', true );
 
 		$this->assertStringContainsString( 'daymark-app--masterbar', $html );
 		$this->assertStringContainsString( 'admin-bar-css', $html );

@@ -65,11 +65,12 @@ class Test_Jetpack_Boost_Styles extends WP_UnitTestCase {
 	/**
 	 * A page's stylesheets were left as WordPress prints them.
 	 *
-	 * @param string $html The rendered page.
+	 * @param string $html   The rendered page.
+	 * @param string $handle The app stylesheet handle.
 	 * @return void
 	 */
-	private function assert_stylesheets_stay_on( string $html ): void {
-		$this->assertStringContainsString( "id='daymark-app-css'", $html, 'The page prints the app stylesheet' );
+	private function assert_stylesheets_stay_on( string $html, string $handle = 'daymark-app' ): void {
+		$this->assertStringContainsString( "id='{$handle}-css'", $html, 'The page prints the app stylesheet' );
 		$this->assertStringNotContainsString( 'not all', $html, 'No stylesheet may be switched off waiting for a handler' );
 		$this->assertStringNotContainsString( 'onload=', $html, "The page's script-src blocks an inline handler" );
 		$this->assertStringNotContainsString( '<noscript><link', $html, 'No stylesheet is printed twice' );
@@ -89,7 +90,8 @@ class Test_Jetpack_Boost_Styles extends WP_UnitTestCase {
 
 	public function test_app_shell_stylesheets_stay_on() {
 		$this->go_to( '/' );
-		set_query_var( Daymark_Routes::QUERY_VAR, 'home' );
+		set_query_var( 'wp_app_path', Daymark_Routes::app_base() );
+		set_query_var( 'wp_app_request', '' );
 
 		ob_start();
 		include DAYMARK_PLUGIN_DIR . 'templates/app-shell.php';
@@ -100,12 +102,22 @@ class Test_Jetpack_Boost_Styles extends WP_UnitTestCase {
 	}
 
 	public function test_offline_shell_stylesheets_stay_on() {
+		$this->go_to( '/' );
+		set_query_var( 'wp_app_path', Daymark_Routes::app_base() );
+		set_query_var( 'wp_app_request', 'offline' );
+		$GLOBALS['wp_app_route'] = array(
+			'app_path' => Daymark_Routes::app_base(),
+			'pattern'  => 'offline',
+		);
+		$routes                  = new Daymark_Routes();
+		$routes->register_app();
+		$routes->register_offline_shell();
 		ob_start();
 		include DAYMARK_PLUGIN_DIR . 'templates/offline-shell.php';
 		$html = (string) ob_get_clean();
 
-		$this->assert_stylesheets_stay_on( $html );
-		$this->assertStringContainsString( "id='daymark-featured-content-css'", $html );
+		$this->assert_stylesheets_stay_on( $html, 'daymark-offline-app' );
+		$this->assertStringContainsString( "id='daymark-offline-featured-content-css'", $html );
 	}
 
 	public function test_bookmarklet_popup_stylesheet_stays_on() {

@@ -131,6 +131,8 @@ class Daymark_Routes {
 		if ( 'offline' !== $this->request_path() ) {
 			return;
 		}
+		// The framework prints fallback styles through scoped hooks, bypassing print_styles().
+		add_filter( 'jetpack_boost_async_style', '__return_false', PHP_INT_MAX );
 		$scope = self::app_base();
 		foreach ( array( 'app', 'featured-content' ) as $asset ) {
 			wp_app_enqueue_style( 'daymark-offline-' . $asset, DAYMARK_PLUGIN_URL . 'assets/' . $asset . '.css', array(), DAYMARK_VERSION, $scope );

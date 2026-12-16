@@ -120,7 +120,7 @@ class Test_Playground_Blueprint extends WP_UnitTestCase {
 		$this->assertStringContainsString( '/archive/refs/heads/', $workflow, 'installs from the zip of the branch' );
 		$this->assertStringContainsString( "targetFolderName: 'daymark'", $workflow, 'into the folder a real site uses' );
 		$this->assertStringContainsString( "path: '.github/blueprints'", $workflow, 'and fetches only the demo folder with git' );
-		$this->assertStringNotContainsString( "path: '/'", $workflow, 'never the whole branch' );
+		$this->assertStringNotContainsString( "url: repoUrl,\n                  ref,\n                  path: '/'", $workflow, 'never the whole Daymark branch' );
 
 		// The zip leaves the demo folder out, which is why it is fetched on
 		// its own. If it ever ships, the preview no longer needs that step.

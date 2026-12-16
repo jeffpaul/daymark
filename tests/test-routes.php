@@ -547,10 +547,9 @@ class Test_Routes extends WP_UnitTestCase {
 	 * type error.
 	 */
 	public function test_template_filter_passes_on_a_value_that_is_not_a_path() {
-		$routes = new Daymark_Routes();
-
-		$this->assertNull( $routes->maybe_load_app_shell( null ) );
-		$this->assertFalse( $routes->maybe_load_app_shell( false ) );
-		$this->assertSame( '/theme/index.php', $routes->maybe_load_app_shell( '/theme/index.php' ) );
+		$this->go_to( '/' );
+		$this->assertNull( apply_filters( 'template_include', null ) );
+		$this->assertFalse( apply_filters( 'template_include', false ) );
+		$this->assertSame( '/theme/index.php', apply_filters( 'template_include', '/theme/index.php' ) );
 	}
 }
