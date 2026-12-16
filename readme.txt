@@ -4,7 +4,7 @@ Tags:              social, rss, publishing, syndication, indieweb
 Requires at least: 7.1
 Tested up to:      7.2
 Requires PHP:      8.2
-Stable tag:        0.23.0
+Stable tag:        0.24.0
 License:           GPL-2.0-or-later
 License URI:       https://spdx.org/licenses/GPL-2.0-or-later.html
 
@@ -267,7 +267,54 @@ Mostly, for the part that matters most: creating a Mark works fully offline once
 
 == Changelog ==
 
+= 0.24.0 - 2026-12-15 =
+**Added**
+
+* The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names.
+* On Posts -> All Posts in wp-admin, the small icon to the left of each post's title now says what it means when you hover over it with a mouse, such as "Format: Image" or "Format: Standard".
+* The Bookmarks button on Explore now shows how many posts you have saved, in a small bubble on its corner, so you can tell at a glance there is something to come back to. With nothing saved, it shows nothing.
+* The Connections card on the Me screen has a new row about instant updates. With the WebSub plugin active, it says the people who follow your site get your Marks right away. Without it, the row leads to the plugin's new card on Settings -> Daymark -> Connectors, so they don't have to wait for their reader's next check.
+* You can try Daymark before installing it: the Live Preview button on its wordpress.org page opens a throwaway site in your browser, with sample Marks already posted and four sites already followed.
+* An AI agent you connect to your site can now use Daymark for you. You can ask it to post a Mark (saved as a draft unless you ask it to publish), catch you up on what the sites you follow have posted, tell you who responded to your Marks, or follow a site. It works through WordPress's Abilities API, with your own sign-in, and can do no more than you can.
+* The FAQ has a new entry, "Does Daymark label what AI writes?". It says what Daymark shows you about AI suggestions, that it adds no AI label to your published posts, and that labeling them where a law such as the EU AI Act asks for it is up to you as the publisher.
+* Daymark now uses more of a bigger screen. On an iPad, in a laptop or desktop window, and on an open iPhone Duo, the tabs move from the bottom bar to a rail down the side with their names under the icons, and the column of posts is wider. A phone turned sideways gets a slimmer rail too, so the tabs stop taking height from a short screen. A phone held upright looks the same as before.
+
+**Changed**
+
+* Settings -> Daymark -> General now has one "Save changes" button at the bottom, in place of a Save button in each of its eight sections. One press saves everything on the page, so a change in one section is no longer lost by pressing Save in another.
+* The font setting in Settings -> Daymark -> General now lists every font in your site's Font Library, both the ones you added and the ones your theme brings. Pick one and the Daymark app shows its text in it.
+* On Explore, Look back now sits just above the People row, so your own memories are the first thing under the search box (and under your recent searches, when you have any) without scrolling past People and Your tags.
+* Pictures on Timeline, Search and Bookmarks cards, and pictures inside a post you open, now load as you scroll toward them instead of all at once, so a long feed opens faster and uses less mobile data. They start loading about three screens ahead of where you are, and the next page of the Timeline is fetched before you reach the end, so scrolling stays smooth.
+* Pictures from the WordPress sites you follow now load at a size that fits your screen instead of the full-size original. A photo straight off a camera took over 100 MB of memory to show on one card, enough for a few of them to slow a phone or a laptop down. Posts already on your Timeline keep the picture they have.
+* With the IndieWeb plugin active, Daymark now publishes every profile link you keep in that plugin's fields as rel="me" next to your Marks, not only the one link from Daymark's own field. Daymark's field leaves your profile screen unless it holds a link the IndieWeb plugin doesn't.
+* When a site you follow names its feed's own address, Daymark now asks the site's hub for push updates under that address, as the WebSub standard says to. Some hubs turn away any other address.
+
+**Removed**
+
+* The Bionic Reading font setting is gone, along with its web font file address. A site that was showing a Bionic Reading family from its Font Library keeps it as its chosen font, and any other site goes back to Daymark's usual font. For developers, the `daymark_bionic_reading_font`, `daymark_bionic_reading_font_url`, and `daymark_bionic_reading_font_family` filters are replaced by `daymark_app_font`.
+
+**Fixed**
+
+* Daymark is now harder for another plugin, a theme or one bad feed to knock over. A wrong value handed to Daymark on a public page no longer stops the page with an error. A followed site whose feed can't be read no longer stops the background check for every site after it, and is flagged like any other failing site. An error inside the Webmention, ATmosphere or IndieWeb plugin no longer becomes a Daymark error.
+* A page or post with the Blogroll block no longer sends a Webmention to every site you follow each time you save it. The Webmention plugin (5.12.0 and later) reads the links inside blocks, so the block now marks its links as ones not to notify.
+* Push updates (WebSub) from the sites you follow now arrive. Daymark was looking for the hub's signature under the wrong header name, so it turned every push away and new posts only showed up at the next scheduled check.
+* On WordPress 7.2, which redesigns the block editor's Post sidebar, "Set featured content" and the Note length row now look like the controls around them again: the button gets the same dashed blue outline as "Set featured image", and the row gets the same grey label and bold value as Status and Format. Nothing changes on WordPress 7.0 or 7.1.
+* With Jetpack Boost's Critical CSS turned on, the Daymark app, its offline page and the bookmarklet popup could open as plain, unstyled text. Daymark now tells Boost to leave the styles on those pages alone, so they load as they should.
+* Daymark's page on wordpress.org no longer cuts off its description and its changelog. Both were longer than wordpress.org shows, so the list of outside services stopped partway through and the changelog stopped inside an older release. The details of what your site sends to sites you follow now sit in the FAQ, and the changelog lists the three most recent releases.
+* Following a site now finds its feed when the page writes its feed link without quotes, as many speed-optimized sites do. Before, Daymark could miss it. A feed link the site has commented out is no longer offered.
+* The Daymark logo at the top of Timeline, Explore, Notifications and Me is bigger. It was drawn so small that it looked tiny on a phone, next to a screen name set much larger. The header stays the same height, so nothing below it moves.
+
+**Developer**
+
+* Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit.
+* The release step that sends a new version to wordpress.org now waits up to an hour for wordpress.org to finish saving it, in place of ten minutes. The 0.23.0 upload stopped at the ten-minute mark twice and had to be sent by hand.
+* The translation check and the browser tests on pull requests pass again. Both began failing on every pull request with WP-CLI 3.0: it stopped reading twelve of the notes that explain a placeholder to translators, and its test web server stopped serving a plugin that is linked into the site. Each note now sits directly above its text, and the browser tests copy the plugin in.
+* The library Daymark uses to build push notification requests is updated to its newest release, which refuses a line break hidden in a request's headers or address. Daymark never sends one, so push notifications work as before.
+* The library Daymark uses to send push notifications, web-push-php, is updated to 11.0.1, along with the signing and key libraries beneath it. Push notifications are made and sent the same way as before.
+* The post editor and the offline page no longer log two harmless messages in the browser console, and the test suite's coding standards now check against WordPress 7.1, the same minimum as the plugin.
+
 = 0.23.0 - 2026-11-19 =
+
 **Added**
 
 * Tap a photo while you write a Mark to give it a shape (Original, Square, Tall or Wide, cut from the middle) or turn it with Rotate, so a sideways or badly framed photo no longer means a trip to the Photos app first. Your site makes the edit and keeps the original, and Original puts it back.
@@ -309,104 +356,12 @@ Mostly, for the part that matters most: creating a Mark works fully offline once
 * A release now goes to the wordpress.org plugin directory by itself. Pushing a version tag still builds the zip and publishes the GitHub release, and the same run then sends that version, with the banner, icon and screenshots, to wordpress.org.
 * The plugin no longer carries RECOVERY.md, an old project note that had shipped in every release since August, and the file is gone from the repository. GitHub's source downloads now leave out DEPENDENCIES.md, as the plugin zip already did, and a new check fails when the two would ship different files or a stray Markdown file.
 
-= 0.22.0 - 2026-11-05 =
-
-**Added**
-
-* You can now record sound right in the composer: Record Audio, or Audio under the caption, records with your microphone, and you can listen back before adding it to your Mark. Daymark also takes M4A files, such as an iPhone's Voice Memos, plus AAC, Ogg, and WebM, and turns down a file it can't take as soon as you pick it, naming the formats it does take.
-* Writing a Note in the app now shows how many of the 300 characters that fit in one Bluesky post are left, and says when a longer Note will be shared as a link instead, like the block editor's Note count. The caption box also grows as you type instead of scrolling inside itself.
-* Leaving the composer with something written now says "Saved to Drafts," with Discard if you'd rather throw it away. A new, empty composer also links to your drafts.
-* You can now star and unstar favorite sites directly from the Settings -> Daymark Subscriptions table, including bulk actions and a Favorites filter view.
-* A Mark's "Where this went" view now lists the copies your publishing plugins made (Jetpack Social, Share on Mastodon, XPoster, Autopost for X, ATmosphere, Autoblue, and ActivityPub), and the Mark's page links to them, so Bridgy can bring replies from those copies back to your site. Bridgy is now on the Connectors tab.
-* On a post from a site you follow, tap Show replies to read the replies on it, from a WordPress site or a Mastodon-style server. After you comment on a WordPress site through Daymark, Daymark checks that site for replies to your comment for 30 days and tells you when someone answers (not yet for comments sent through WordPress.com).
-* Follow a site from wherever you find it. The bookmarklet can now follow the site of the post you're reading, and the new "Follow me with Daymark" block lets visitors type their own site's address to open their Daymark ready to follow yours. The block also shows your feed's address for any other feed reader.
-* When Like is missing or Comment opens the post on its own site, the full post view now says why under the post, such as "This is a Bluesky post. Daymark can like it once your site is connected to Bridgy Fed." When something on your site would fix it, an administrator also gets a link to it.
-* Right-to-left (RTL) layout support for Arabic, Hebrew, Persian, Urdu, and other right-to-left languages. Daymark's layout, menus, arrows, Timeline spine, and gallery sliders now mirror to match reading direction when WordPress uses an RTL language. Keys and swipe gestures in the gallery slider and tab list follow reading direction, and CI enforces logical CSS properties.
-
-**Changed**
-
-* Daymark's plugin description and README now explain the idea behind it: post on your own site first and share copies to other networks (what the IndieWeb calls POSSE), follow friends' own sites the way you'd follow them on a social app, and rely less on walled-garden social networks.
-* A Check In now goes where the place you type in Place is, when its name matches a place the search found, instead of your phone's exact spot, so naming a neighborhood or city maps that area. Place search also lists places near you first, and now finds a name with an & in it.
-* A Mark with no title now shows its caption once, on its card and in the post view, instead of a bold title made of the caption's first words with the same words again under it. That made-up title is still used for feeds, browser tabs, and link previews.
-* Photos and files on a Mark now show as a row of thumbnails under the caption, instead of a large block each that pushed the caption off the screen. Each photo has an ALT badge that fills in once it's described; tap a thumbnail to write its alt text or move it, and tap its × to remove it, now also from a draft you reopened.
-* Every Mark you write now has a small "Add" bar under the caption: Photo or video, Audio, and Place. A Note can take a photo or a place without starting over. Turning Place on makes the Mark a Check In, and turning it off again removes the place and location it saved.
-* Publish now sits on the composer itself, so a Mark no longer needs a second "Where should this go?" screen. A "Where this goes" row shows your site and each destination as a switch you tap on or off, with the full list one tap away, and categories and tags are folded under the caption.
-* Reblogs no longer wait for the connection: Publish takes you straight back to where you were, and a reblog made offline waits on this device and publishes once you're back online. The title, which most people leave as it is, is now folded under "Title".
-* Publish and Save as draft now take you straight back to where you started, usually the Timeline with your new Mark on top, and a short message says "Published" (with View) or "Saved as draft." This replaces the separate Success screen; where a Mark went is still on its card's "Where this went" menu.
-* Daymark's description on its plugin page and in the Plugins list now leads with what it's for: following your friends' sites in one calm, chronological feed, then posting from your phone to your site and the networks you use.
-* With Simple Location 6.1.0 or later, a Check In's weather now shows Simple Location's weather icon and Open-Meteo credit, not just the temperature and a text summary. Simple Location 6.1.0 can read the weather codes from Open-Meteo, the service Daymark uses, so Daymark now passes them along.
-* The Publish screen now shows categories and tags as two folded sections. Folded, each shows the current choice (your usual categories, or the tags AI suggested); tap to change it. Before, tags could only be changed inside AI Assist, so suggested tags were added with nowhere to see or remove them, and a tag removed from a draft came back.
-* On a site that also runs Post Kinds 4.0, Daymark now files each Mark under the matching kind (Photo, Video, Audio, Note, Check-in, Repost, Reply) instead of leaving every Mark as a Note, and keeps Post Kinds' empty reply/repost box off Marks. Followed WordPress sites that run Post Kinds now show replies, reposts, likes, bookmarks, RSVPs, and check-ins as such on their cards.
-* With Post Kinds 4.0.1 or later, Daymark tells Post Kinds not to build its reply/repost box for Marks at all, instead of building it and then hiding it, so Mark pages do a little less work. Nothing on the page looks different.
-* With ActivityPub 9.4.0 or later, Daymark looks up fediverse posts for Likes and Reblogs the way the plugin now asks, so sites with debugging turned on no longer log a deprecation notice each time. Likes and Reblogs work the same as before.
-* With the Syndication Links plugin active, a Mark's links to its copies on other sites now appear in that plugin's own list, following its display settings, instead of in a separate "Also on" line from Daymark. Notifications no longer suggests turning Syndication Links off.
-
-**Fixed**
-
-* Names now show in the app as you typed them. A site title with an apostrophe read `JP&#039;s Daymark` on your Marks and in the post view, and an & in a category, tag, or author name read `&amp;`.
-* A Check In draft opened from Drafts keeps its map when you publish it. Before, the map was left out of the post.
-* Times in the app are now right wherever your phone is: a post from a site you follow could read "Just now" for hours on a phone outside UTC, and your own Marks and "Replies last checked" were off when your phone and site were in different time zones. Search's date filters, like Today, also no longer miss or add hours of Marks on a site outside UTC.
-* A Mark dated before your newest posts, by its photo or by when you started its draft, now appears where that date puts it on your Timeline right after you publish it, instead of on top until the Timeline reloads.
-* Share on Mastodon and Autopost for X now share a Mark you publish from the app when its Mastodon or X switch is on, including a Mark dated by an older photo. Before, both waited for a step only the block editor takes, so neither shared Marks from the app.
-* A photo you remove from a Mark that has already saved now comes off the saved draft too. A photo Mark's featured image is now always its first photo; before, a photo that finished uploading later could take its place.
-* Emptying a Mark that has already saved no longer shows "Not saved yet — will retry" or leaves a "Couldn't save draft" card. A new Mark you empty is discarded when you leave, and a draft you reopened keeps what it last saved.
-* Adding a photo to a photo draft you reopened now makes it a gallery, not a mixed-media Mark.
-* A Check In saved on this device while offline now reopens as a Check In with its place, instead of as a Note. A Check In whose location arrives after it was first saved now gets its weather too.
-* A file the site won't take (the wrong type, or too large) now leaves the composer right away, with the reason. Before, leaving the composer with that file in it turned your unsent draft into a "Couldn't publish" card; now the draft saves its text. A draft that fails to save now says "Couldn't save draft" instead of "Couldn't publish".
-* Unticking every destination or category on the Publish screen is now kept. Before, the site treated an empty choice as no choice and used your usual destinations and categories anyway. And the next Mark of the same type now starts from the choice you just saved, instead of the one from when you opened the app.
-* The Publish screen now shows a "Bluesky via ATmosphere" switch wherever ATmosphere shares your posts, and it starts on, so a Mark goes to Bluesky unless you turn it off for that Mark. Before, the switch was missing when ATmosphere came from wordpress.org, and where it did show, it started off and kept that Mark off Bluesky.
-* Posts published in the same second now always appear in the same order on the Timeline and in Search. Before, scrolling could show one of them twice and skip another, and the new-posts count could include one you had already seen.
-* Push notifications keep arriving after the browser changes or rotates a device's push address, saving the new address right away through the service worker and re-syncing on app start.
-* Adding Daymark to your phone's home screen now shows the Daymark icon instead of a blank square. The icon had see-through corners, which iPhones won't use for a home-screen icon; Daymark now gives iPhones a solid square icon and gives Android an icon it can shape like other apps.
-* Importing your WordPress.com Reader follows now works. Daymark asked WordPress.com for the list in a way it doesn't answer for Jetpack sites, so the import found no sites. It now uses the request Jetpack's own Blogroll block uses, also brings in feeds you follow that aren't WordPress sites, and subscribes to each site's feed directly, so a long list imports quickly.
-* The public blogroll no longer lists a feed whose address might hold a private key, such as a paid podcast feed. Those feeds are still followed; they're just left out of the public list.
-* A site using the Webmention plugin now hears when another Daymark site follows it. That plugin refused a follow, because a follow points at your home page rather than at a post, so you never got the new-follower notification. Daymark now picks up follows sent to the plugin's endpoint too.
-* Following a site with a long name no longer makes the Search screen wider than your phone's screen. The site filter grew to fit the name and ran off the edge, which also pushed the bottom bar out of view.
-
-**Security**
-
-* Comments that other sites send to yours by Webmention can no longer carry hidden code. Daymark undid a site's disguised markup after its safety check instead of before, so a crafted reply could run code when you opened your comments screen.
-* Anyone on the internet could flood a site's Webmention endpoint with made-up web addresses, piling up background jobs that slow every page. Daymark now refuses senders whose address doesn't exist and caps how many Webmentions all senders together can queue each hour.
-* Password-protected posts no longer give away what they protect. Someone signed in who couldn't open such a post could still see its excerpt, photos, and featured content on the Timeline, and could find words from it by searching; they now see only its title and date.
-* Logging out of the app on a shared browser now turns off that browser's push notifications, so the next person to sign in no longer gets the previous person's reply notifications. A logout from the WordPress login screen can't do this, so turn push off in Me first if you use that.
-* A preview of a followed site's post can no longer show a page from your own site inside the app, which would have let that page run with your login. Daymark's outbound-request test now covers more ways of making a request, and the daily cleanup now removes every old unused upload rather than 100 a day.
-
-**Developer**
-
-* Brought docs/roadmap.md up to date: it now lists what shipped since its last update (web push, Check Ins, Featured Content, following and engagement work, the publishing audit), drops items that are done, and links each open item to its issue, including new issues #589 to #592.
-* CI now pins its third-party actions and tools to exact versions, Dependabot watches the libraries shipped in `lib/`, and a new check fails when `lib/vendor-prefixed/` doesn't match `lib/composer.lock`.
-* Moved CLAUDE.md's architectural decisions table into its own file, docs/architecture-decisions.md, leaving a short pointer, and dropped the finished phased-build checklists. CLAUDE.md is read at the start of every Claude Code session, and the table had grown to about 600,000 characters; sessions now start with about 32,000.
-
-= 0.21.0 - 2026-10-13 =
-
-**Added**
-
-* New "Read to me" setting (Settings -> Daymark -> Data & privacy, off by default). When it's on and your AI provider can turn text into speech, a post in the app's full post view shows a Listen button at the top. The first tap makes an audio version, and Daymark saves it so the post is only sent to your provider once.
-* The full post view now has Previous and Next buttons at the top. They move to the post above or below on the Timeline, Search results, or On this day list you opened it from, without going back to the list first. At the last post loaded so far, Next loads the next batch of posts, so you can keep reading to the end of the list. Back then returns to the list at the last post you read.
-* You can now get push notifications on your phone or computer when someone comments on one of your Marks. Turn them on per device on the Me screen in the app. On iPhone and iPad, add Daymark to your Home Screen first.
-* Star a site you follow in Explore to make it a favorite. Daymark checks favorites every hour, and with push notifications on, sends one when a favorite site publishes. Tapping it opens the new post.
-* Push notifications now also tell you when you gain a follower: another Daymark or IndieWeb site, someone on the fediverse (through the ActivityPub plugin, which the Friends plugin also uses), or a Jetpack email or WordPress.com subscriber. Following a site now tells that site, which you can turn off in Settings -> Daymark -> General.
-* A new setting shows the Timeline, Search, and Explore as a compact list: each post becomes one row with its title and a small thumbnail, so more posts fit on the screen. It's off by default; turn it on under Settings -> Daymark -> General.
-* A new setting in Settings -> Daymark -> General shows the number of unread notifications on Daymark's app icon once the app is installed. It is off by default.
-* A new Reading setting in Settings -> Daymark -> General shows the Daymark app's text in the [Bionic Reading](https://bionic-reading.com/) font. It is off by default. Daymark can't include the font, so it uses a Bionic Reading family from the site's Font Library, a web font file you host, or a copy installed on the reader's device.
-
-**Changed**
-
-* The "Try Daymark" Playground demo now also follows xkcd, so its Timeline shows comic image posts next to the sample blogs.
-
-**Fixed**
-
-* The Parse This card on Settings -> Daymark -> Connectors now links to Parse This on GitHub, where it's published, and no longer shows an Install button that couldn't work. Parse This isn't in the WordPress.org plugin directory. The readme's Parse This answer says so too.
-* More of Daymark now appears in your language once translations for it exist on translate.wordpress.org: the Featured Content control in the block editor, the offline version of the app, weather labels, and the fallback suggestions shown when an AI provider can't answer. Dates in the app now use WordPress's own translated month and day names.
-* After a Daymark update, the app saved to your home screen now runs the new version the first time you open it. Before, it kept running the old version for one more launch, and on iPhone that could last until the phone fully closed the app.
-
-**Developer**
-
-* `bin/check-i18n.sh` checks every translatable string the way wordpress.org extracts them, and CI now runs it.
-
 [View the full changelog history](https://github.com/jeffpaul/daymark/blob/main/CHANGELOG.md).
 
 == Upgrade Notice ==
+
+= 0.24.0 =
+Daymark now fits bigger screens, with a side rail on tablets, laptops and foldables. Pictures load as you scroll, push updates from followed sites now arrive, and an AI agent can post and read for you. Any Font Library font replaces the Bionic Reading font setting.
 
 = 0.23.0 =
 Crop or rotate a photo and schedule a Mark from the composer. Explore and Search are now one tab that finds people, tags and places, Notifications has its own tab, and Me opens with a calendar of your days. Explore adds Look back and Sites you might follow.
@@ -419,6 +374,3 @@ Push notifications arrive for comments, new posts from favorite sites, and new f
 
 = 0.20.0 =
 Daymark now sends and receives Webmentions itself, so Likes, Reblogs, and comments reach other Daymark sites. Also new: Notifications tabs, following sites from the app, WordPress.com Reader import, resumable video uploads, and a dark theme. Location is now captured only for Check Ins.
-
-= 0.19.0 =
-Featured Content adds galleries, quotes, and links beside audio and video, shown on Timeline cards, the post view, and link previews. The Timeline remembers where you left off, Search gains a Date filter, and Explore adds On this day.

@@ -7,8 +7,8 @@ release only; there are no long-term support branches.
 
 | Version | Supported |
 | ------- | --------- |
-| 0.23.x  | ✅        |
-| < 0.23  | ❌        |
+| 0.24.x  | ✅        |
+| < 0.24  | ❌        |
 
 ## Reporting a vulnerability
 

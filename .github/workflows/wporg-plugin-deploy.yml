@@ -49,7 +49,9 @@ jobs:
   deploy:
     name: Plugin directory
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Long enough for the hour the SVN commit is allowed below, plus the
+    # checkout and copy before it.
+    timeout-minutes: 75
     permissions:
       contents: read
     # One deploy at a time: two SVN commits to the same plugin must not race.
@@ -77,6 +79,18 @@ jobs:
           find .wordpress-org -mindepth 1 -maxdepth 1 -type d ! -name blueprints -print -exec rm -rf {} +
           echo "--- going to SVN assets ---"
           find .wordpress-org -type f | sort
+
+      # After the files are sent, wordpress.org can take longer to finish a
+      # commit than the ten minutes the svn client waits by default. The first
+      # upload (0.23.0) stopped there twice with `svn: E175012` and nothing
+      # saved, and went through by hand with this same hour-long wait. The
+      # runner has no svn settings of its own, and svn fills in the rest of
+      # the folder on its first run without touching this file.
+      - name: Give the SVN commit an hour to finish
+        run: |
+          mkdir -p "$HOME/.subversion"
+          printf '[global]\nhttp-timeout = 3600\n' >> "$HOME/.subversion/servers"
+          cat "$HOME/.subversion/servers"
 
       - name: Deploy to the wordpress.org plugin directory
         uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
