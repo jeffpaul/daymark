@@ -5,4 +5,4 @@ framework_dir=${1:-"$(dirname "$0")/../lib/framework"}
 cd "$framework_dir"
 composer install --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins
 # Package repository notes are not part of the runtime distribution.
-rm -f packages/akirk/wp-app/AGENTS.md packages/akirk/wp-app/.gitattributes packages/akirk/wp-app/README.md
+rm -f vendor/akirk/wp-app/AGENTS.md vendor/akirk/wp-app/.gitattributes vendor/akirk/wp-app/README.md

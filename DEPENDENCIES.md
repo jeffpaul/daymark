@@ -7,10 +7,10 @@ every release. Checked at each release (see CONTRIBUTING.md, "Releasing").
 |---------|---------|-----------|--------------------|-------|
 | `phpunit/phpunit` (dev) | 9.6 | 13.x | WordPress's own PHPUnit test library (`wp-phpunit`, used through `bin/install-wp-tests.sh` and `yoast/phpunit-polyfills`) supports PHPUnit up to 9.x. A newer major would break the whole test suite until WordPress core supports it. | 0.19.0 |
 
-Daymark bundles `akirk/wp-app` (^2.3) without namespace prefixing so WP Apps
+Daymark bundles `akirk/wp-app` (^2.4) without namespace prefixing so WP Apps
 share the framework registry and launcher integration across plugins. Its
 separate manifest and lockfile live in `lib/framework/`; run
-`bash bin/build-framework.sh` to install `lib/framework/packages/`. Only the
+`bash bin/build-framework.sh` to install `lib/framework/vendor/`. Only the
 manifest and lockfile are committed; generated dependencies are ignored.
 Root `composer install` also installs the runtime. `bin/build-dist.sh` installs
 the locked runtime in a temporary directory and includes it in the release ZIP.

@@ -109,7 +109,7 @@ the repo is symlinked into a WordPress install as `wp-content/plugins/daymark`.
 
 `.distignore` excludes development files from the installable distribution.
 `bash bin/build-dist.sh /tmp/daymark-dist` builds that distribution from source
-and installs the locked WP App runtime into `lib/framework/packages/`, separate
+and installs the locked WP App runtime into `lib/framework/vendor/`, separate
 from development tools in `vendor/`. Neither generated directory is committed.
 
 GitHub source archives contain the runtime manifest and lockfile instead of

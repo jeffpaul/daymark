@@ -25,7 +25,7 @@ define( 'DAYMARK_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'DAYMARK_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
 
 // Source installs need Composer; release ZIPs already contain the runtime.
-if ( ! is_readable( DAYMARK_PLUGIN_DIR . 'lib/framework/packages/autoload.php' ) ) {
+if ( ! is_readable( DAYMARK_PLUGIN_DIR . 'lib/framework/vendor/autoload.php' ) ) {
 	add_action(
 		'admin_notices',
 		static function () {
@@ -44,7 +44,7 @@ if ( ! is_readable( DAYMARK_PLUGIN_DIR . 'lib/framework/packages/autoload.php' )
 }
 
 // Shared framework stays unprefixed so other WP Apps use the same registry.
-require_once DAYMARK_PLUGIN_DIR . 'lib/framework/packages/autoload.php';
+require_once DAYMARK_PLUGIN_DIR . 'lib/framework/vendor/autoload.php';
 
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-plugin.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-settings.php';

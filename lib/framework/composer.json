@@ -6,7 +6,6 @@
         "akirk/wp-app": "^2.4"
     },
     "config": {
-        "vendor-dir": "packages",
         "autoloader-suffix": "DaymarkWpApp"
     }
 }
