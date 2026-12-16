@@ -6323,6 +6323,13 @@ class Daymark_REST_Controller extends WP_REST_Controller {
 			$summary['place_name'] = $place_name;
 		}
 
+		// A Check In's weather and a photo's camera details (issue #589),
+		// each with a ready-made `label` the full post view shows as it is.
+		// Kept off the Timeline card, which stays compact.
+		foreach ( Daymark_Mark_Details::for_summary( $post_id ) as $detail => $value ) {
+			$summary[ $detail ] = $value;
+		}
+
 		// A Check In's own optional attached photo/video (issue #424): its
 		// `type` above always stays 'checkin' (an explicit primary_type
 		// override wins in Daymark_Publisher::detect_primary_type() itself —

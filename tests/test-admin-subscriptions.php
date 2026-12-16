@@ -1825,8 +1825,9 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Privacy section (issue #289): all four checkboxes render checked by
-	 * default (matching each option's own pre-existing filter default),
+	 * Privacy section (issue #289): the capture checkboxes, and the one for
+	 * showing weather and camera details on the site (issue #589), render
+	 * checked by default (matching each option's own filter default),
 	 * except "Publish location publicly," which defaults unchecked.
 	 */
 	public function test_privacy_section_renders_default_checked_states(): void {
@@ -1836,7 +1837,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '/class="nav-tab nav-tab-active"[^>]*>Data &amp; privacy<\/a>/', $output );
 
-		foreach ( array( 'daymark_capture_location', 'daymark_capture_weather', 'daymark_capture_camera_metadata' ) as $option ) {
+		foreach ( array( 'daymark_capture_location', 'daymark_capture_weather', 'daymark_capture_camera_metadata', 'daymark_show_details_publicly' ) as $option ) {
 			$this->assertMatchesRegularExpression(
 				'/name="' . preg_quote( $option, '/' ) . '"[^>]*checked/',
 				$output,
@@ -2377,6 +2378,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		delete_option( 'daymark_capture_location' );
 		delete_option( 'daymark_capture_camera_metadata' );
 		delete_option( 'daymark_publish_location_publicly' );
+		delete_option( 'daymark_show_details_publicly' );
 		delete_option( 'daymark_hold_imported_replies' );
 		delete_option( 'daymark_ai_auto_suggest' );
 	}

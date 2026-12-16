@@ -43,6 +43,13 @@ final class Daymark_Plugin {
 	public Daymark_Publisher $publisher;
 
 	/**
+	 * A Mark's weather and camera details on its public page.
+	 *
+	 * @var Daymark_Mark_Details
+	 */
+	public Daymark_Mark_Details $mark_details;
+
+	/**
 	 * Syndication links (u-syndication markup on Mark posts).
 	 *
 	 * @var Daymark_Syndication_Links
@@ -418,6 +425,7 @@ final class Daymark_Plugin {
 		$this->speech                       = new Daymark_Speech();
 		$this->uploads                      = new Daymark_Uploads();
 		$this->plugin_overlap               = new Daymark_Plugin_Overlap();
+		$this->mark_details                 = new Daymark_Mark_Details();
 		$this->syndication_links            = new Daymark_Syndication_Links();
 		$this->like_visibility              = new Daymark_Like_Visibility();
 		$this->notes                        = new Daymark_Notes();
@@ -536,6 +544,7 @@ final class Daymark_Plugin {
 		Daymark_Subscriptions::install();
 
 		$this->routes->register();
+		$this->mark_details->register();
 		$this->syndication_links->register();
 		$this->like_visibility->register();
 		$this->notes->register();

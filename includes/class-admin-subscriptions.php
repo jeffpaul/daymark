@@ -4225,6 +4225,12 @@ class Daymark_Admin_Subscriptions {
 				'default'     => false,
 				'effective'   => array( 'Daymark_Settings', 'publish_location_publicly' ),
 			),
+			Daymark_Settings::SHOW_DETAILS          => array(
+				'label'       => __( 'Weather and camera details on your site', 'daymark' ),
+				'description' => __( 'Show a Check In\'s weather and a photo\'s camera details in a small line under the post on its public page. When this is off, they show only in the app, to you and anyone else who can edit the post.', 'daymark' ),
+				'default'     => true,
+				'effective'   => array( 'Daymark_Settings', 'show_details_publicly' ),
+			),
 			Daymark_Settings::HOLD_IMPORTED_REPLIES => array(
 				'label'       => __( 'Hold imported replies', 'daymark' ),
 				'description' => __( 'Replies Daymark imports from connected networks wait in Comments → Pending until you approve them. Replies the ActivityPub, ATmosphere, and Webmention plugins deliver follow those plugins\' own settings.', 'daymark' ),

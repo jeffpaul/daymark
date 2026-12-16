@@ -622,9 +622,10 @@ in." See CLAUDE.md's "Quiet Mark metadata capture" decision.
   photo metadata), so a site owner could opt out before that display work
   shipped rather than only after. Check-ins and reading time have since
   shipped. Weather is now looked up for a Check In only.
-- [ ] **Show a Check In's weather and a photo's camera details**
-  ([#589](https://github.com/jeffpaul/daymark/issues/589)). Both are still saved but shown nowhere (outside
-  Simple Location's own display when its bridge is active).
+- [x] **Show a Check In's weather and a photo's camera details**
+  ([#589](https://github.com/jeffpaul/daymark/issues/589)). Both show on the app's full post view and in a small
+  line under the Mark on its public page, with a Data & privacy switch for
+  the public line.
 
 ---
 
@@ -871,9 +872,6 @@ that loop without new destinations or a new social network.
   `friend.bsky.social` should find the profile's feed and follow it like any
   other site. This replaces the earlier "does Bridgy Fed unblock native
   ActivityPub-following" question ([#91](https://github.com/jeffpaul/daymark/issues/91)) for the common case.
-- **Show a Check In's weather and a photo's camera details** ([#589](https://github.com/jeffpaul/daymark/issues/589)).
-  Captured quietly since the metadata work, but still shown nowhere — see
-  "Shipped — Quiet Mark metadata capture" above.
 - **Explore, Search, and Me's remaining scope**: the umbrella issue for it
   ([#269](https://github.com/jeffpaul/daymark/issues/269)) is closed, with
   nothing left to build — see "Shipped — Bottom navigation rework" above.

@@ -41,6 +41,7 @@ delete_option( 'daymark_capture_location' );
 delete_option( 'daymark_capture_weather' );
 delete_option( 'daymark_capture_camera_metadata' );
 delete_option( 'daymark_publish_location_publicly' );
+delete_option( 'daymark_show_details_publicly' );
 delete_option( 'daymark_hold_imported_replies' );
 delete_option( 'daymark_ai_auto_suggest' );
 delete_option( 'daymark_subscription_poll_interval' );
