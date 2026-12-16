@@ -46,3 +46,7 @@ phpunit.xml.dist   export-ignore
 playwright.config.js export-ignore
 README.md          export-ignore
 wp-hooks-doc.json  export-ignore
+
+# Source archives need the root manifest and lockfile for Composer setup.
+/composer.json -export-ignore
+/composer.lock -export-ignore

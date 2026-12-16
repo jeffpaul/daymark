@@ -26,6 +26,7 @@ Daymark 0.24.0 makes room for bigger screens and for help from an AI agent, whil
 
 ### Added
 
+- Use the WP App framework for Daymark which takes over the offline handling and introduces compatibility with other WP Apps. ([#640](https://github.com/jeffpaul/daymark/pull/640))
 - The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - On Posts -> All Posts in wp-admin, the small icon to the left of each post's title now says what it means when you hover over it with a mouse, such as "Format: Image" or "Format: Standard". ([#657](https://github.com/jeffpaul/daymark/pull/657))
 - The Bookmarks button on Explore now shows how many posts you have saved, in a small bubble on its corner, so you can tell at a glance there is something to come back to. With nothing saved, it shows nothing. ([#636](https://github.com/jeffpaul/daymark/pull/636))

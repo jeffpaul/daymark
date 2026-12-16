@@ -3,7 +3,6 @@ vendor/
 node_modules/
 
 # Test artifacts
-composer.lock
 .phpunit.result.cache
 test-results/
 playwright-report/

@@ -11,21 +11,44 @@
  */
 class Test_App_Shell extends WP_UnitTestCase {
 
-	private function render_shell( string $role = 'author' ): string {
+	private function render_shell( string $role = 'author', bool $masterbar = false ): string {
 		// Fresh script/style registries: WP_Scripts marks handles as done
 		// after printing, which would blank a second render in-process.
 		unset( $GLOBALS['wp_scripts'], $GLOBALS['wp_styles'] );
 
 		$user_id = self::factory()->user->create( array( 'role' => $role ) );
 		wp_set_current_user( $user_id );
+		update_user_meta( $user_id, Daymark_Settings::SHOW_MASTERBAR, $masterbar );
 
 		$this->go_to( '/' );
-		set_query_var( Daymark_Routes::QUERY_VAR, 'home' );
+		set_query_var( 'wp_app_path', Daymark_Routes::app_base() );
+		set_query_var( 'wp_app_request', '' );
 
 		ob_start();
 		include DAYMARK_PLUGIN_DIR . 'templates/app-shell.php';
 
 		return (string) ob_get_clean();
+	}
+
+	/** Framework navigation scripts must work under the shell's strict CSP. */
+	public function test_masterbar_script_has_the_shell_nonce() {
+		$html = $this->render_shell( 'author', true );
+
+		$this->assertStringContainsString( 'daymark-app--masterbar', $html );
+		$this->assertStringContainsString( 'admin-bar-css', $html );
+		$tags            = new WP_HTML_Tag_Processor( $html );
+		$masterbar_nonce = null;
+		$app_nonce       = null;
+		while ( $tags->next_tag( 'SCRIPT' ) ) {
+			if ( 'wp-app-masterbar-scripts' === $tags->get_attribute( 'id' ) ) {
+				$masterbar_nonce = $tags->get_attribute( 'nonce' );
+			}
+			if ( 'daymark-app-js-before' === $tags->get_attribute( 'id' ) ) {
+				$app_nonce = $tags->get_attribute( 'nonce' );
+			}
+		}
+		$this->assertNotEmpty( $masterbar_nonce );
+		$this->assertSame( $app_nonce, $masterbar_nonce );
 	}
 
 	/** The app shell loads the Featured Content slider and styles, for galleries in the full post view. */

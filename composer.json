@@ -1,8 +1,11 @@
 {
     "name": "jeffpaul/daymark",
-    "description": "Daymark, your own social app for WordPress. Dev dependencies for testing only.",
+    "description": "Daymark, your own social app for WordPress.",
     "type": "wordpress-plugin",
     "license": "GPL-2.0-or-later",
+    "require": {
+        "akirk/wp-app": "^2.4"
+    },
     "require-dev": {
         "phpunit/phpunit": "^9.6",
         "yoast/phpunit-polyfills": "^4.0",
@@ -21,6 +24,9 @@
     "config": {
         "allow-plugins": {
             "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "platform": {
+            "php": "8.2.0"
         }
     }
 }
