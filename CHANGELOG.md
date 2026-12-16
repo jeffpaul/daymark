@@ -22,8 +22,15 @@ can't act on them.
 
 ### Added
 
-- The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - A Check In now shows the weather Daymark saved with it, and a photo shows its camera details, such as "iPhone 16 Pro · f/1.8 · 1/120s". Both appear when you open the post in the app and in a small line under the post on your site. A new switch in Settings -> Daymark -> Data & privacy keeps them off your site, so they show in the app only. ([#666](https://github.com/jeffpaul/daymark/pull/666))
+
+## [0.24.0] - 2026-12-15
+
+Daymark 0.24.0 makes room for bigger screens and for help from an AI agent, while everything you post still lives on your own site first. On an iPad, a laptop or an open foldable phone, the tabs move to a rail down the side and the column of posts is wider. An AI agent you connect to your site can post a Mark, catch you up on the sites you follow, and tell you who responded. Following friends' own sites gets quicker: pictures load as you scroll and at a size that fits your screen, and push updates from the sites you follow now arrive. You can also try Daymark from its wordpress.org page before installing it, and show the app in any font from your site's Font Library.
+
+### Added
+
+- The New Mark button in the bottom bar now shows "New Mark" when you hover over it with a mouse, the same way the Timeline, Explore, Notifications and Me tabs show their names. ([#634](https://github.com/jeffpaul/daymark/pull/634))
 - On Posts -> All Posts in wp-admin, the small icon to the left of each post's title now says what it means when you hover over it with a mouse, such as "Format: Image" or "Format: Standard". ([#657](https://github.com/jeffpaul/daymark/pull/657))
 - The Bookmarks button on Explore now shows how many posts you have saved, in a small bubble on its corner, so you can tell at a glance there is something to come back to. With nothing saved, it shows nothing. ([#636](https://github.com/jeffpaul/daymark/pull/636))
 - The Connections card on the Me screen has a new row about instant updates. With the WebSub plugin active, it says the people who follow your site get your Marks right away. Without it, the row leads to the plugin's new card on Settings -> Daymark -> Connectors, so they don't have to wait for their reader's next check. ([#653](https://github.com/jeffpaul/daymark/pull/653))
@@ -60,6 +67,7 @@ can't act on them.
 ### Developer
 
 - Plugin Check warnings now fail a pull request, where before only its errors did. The 25 warnings it had were cleared first, among them upgrade notices over 300 characters, and the readme changelog now keeps only the recent releases that fit. ([#630](https://github.com/jeffpaul/daymark/pull/630))
+- The release step that sends a new version to wordpress.org now waits up to an hour for wordpress.org to finish saving it, in place of ten minutes. The 0.23.0 upload stopped at the ten-minute mark twice and had to be sent by hand. ([#665](https://github.com/jeffpaul/daymark/pull/665))
 - The translation check and the browser tests on pull requests pass again. Both began failing on every pull request with WP-CLI 3.0: it stopped reading twelve of the notes that explain a placeholder to translators, and its test web server stopped serving a plugin that is linked into the site. Each note now sits directly above its text, and the browser tests copy the plugin in. ([#655](https://github.com/jeffpaul/daymark/pull/655))
 - The library Daymark uses to build push notification requests is updated to its newest release, which refuses a line break hidden in a request's headers or address. Daymark never sends one, so push notifications work as before. ([#661](https://github.com/jeffpaul/daymark/pull/661))
 - The library Daymark uses to send push notifications, web-push-php, is updated to 11.0.1, along with the signing and key libraries beneath it. Push notifications are made and sent the same way as before. ([#663](https://github.com/jeffpaul/daymark/pull/663))
@@ -920,7 +928,8 @@ Daymark 0.22.0 makes posting from your phone to your own site feel more like a s
 - Optional AI Assist (captions, alt text, tags) via the WordPress 7.0 AI Client.
 - Timeline and per-type views as both shortcodes and dynamic blocks.
 
-[unreleased]: https://github.com/jeffpaul/daymark/compare/0.23.0...HEAD
+[unreleased]: https://github.com/jeffpaul/daymark/compare/0.24.0...HEAD
+[0.24.0]: https://github.com/jeffpaul/daymark/compare/0.23.0...0.24.0
 [0.23.0]: https://github.com/jeffpaul/daymark/compare/0.22.0...0.23.0
 [0.22.0]: https://github.com/jeffpaul/daymark/compare/0.21.0...0.22.0
 [0.21.0]: https://github.com/jeffpaul/daymark/compare/0.20.0...0.21.0
