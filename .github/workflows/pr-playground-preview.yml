@@ -174,7 +174,7 @@ jobs:
               // (including assets and composer.json), not just its src folder.
               {
                 step: 'writeFiles',
-                writeToPath: '/wordpress/wp-content/plugins/daymark/lib/framework/vendor/akirk/wp-app',
+                writeToPath: '/wordpress/wp-content/plugins/daymark/vendor/akirk/wp-app',
                 filesTree: {
                   resource: 'git:directory',
                   url: 'https://github.com/akirk/wp-app',
@@ -187,7 +187,7 @@ jobs:
                 // WP App uses Composer's files autoloading only. Read its
                 // manifest so new files and their load order stay in sync.
                 step: 'writeFile',
-                path: '/wordpress/wp-content/plugins/daymark/lib/framework/vendor/autoload.php',
+                path: '/wordpress/wp-content/plugins/daymark/vendor/autoload.php',
                 data: [
                   '<?php',
                   "$package = __DIR__ . '/akirk/wp-app';",

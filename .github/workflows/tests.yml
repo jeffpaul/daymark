@@ -298,7 +298,7 @@ jobs:
 
       - name: Install runtime dependencies
         if: needs.changes.outputs.code == 'true'
-        run: bash bin/build-framework.sh
+        run: composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-plugins
 
       - name: Link and activate the plugin
         if: needs.changes.outputs.code == 'true'
@@ -365,7 +365,7 @@ jobs:
 
       - name: Install runtime dependencies
         if: needs.changes.outputs.code == 'true'
-        run: bash bin/build-framework.sh
+        run: composer install --no-dev --no-interaction --prefer-dist --no-scripts --no-plugins
 
       # Copied in, not symlinked: since WP-CLI 3.0, `wp server` answers 404
       # for any file whose real path is outside the site's folder, so a

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 
-const framework = fs.readFileSync(path.resolve(__dirname, '../../lib/framework/vendor/akirk/wp-app/assets/offline/worker.js'), 'utf8');
+const framework = fs.readFileSync(path.resolve(__dirname, '../../vendor/akirk/wp-app/assets/offline/worker.js'), 'utf8');
 const extension = fs.readFileSync(path.resolve(__dirname, '../../assets/push-worker.js'), 'utf8');
 let server;
 let origin;

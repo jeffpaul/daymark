@@ -75,9 +75,9 @@ jobs:
           listing=$(unzip -l daymark.zip)
           echo "$listing" | grep -q 'daymark/readme.txt' || { echo '::error::readme.txt missing from zip'; exit 1; }
           echo "$listing" | grep -q 'daymark/daymark.php' || { echo '::error::daymark.php missing from zip'; exit 1; }
-          echo "$listing" | grep -q 'daymark/lib/framework/vendor/autoload.php' || { echo '::error::runtime autoloader missing'; exit 1; }
-          echo "$listing" | grep -q 'daymark/lib/framework/vendor/akirk/wp-app/LICENSE' || { echo '::error::WP App license missing'; exit 1; }
-          for banned in 'daymark/tests/' 'daymark/docs/' 'daymark/README.md' 'daymark/CHANGELOG.md' 'daymark/CLAUDE.md' 'daymark/node_modules/' 'daymark/vendor/' 'daymark/daymark-connector-'; do
+          echo "$listing" | grep -q 'daymark/vendor/autoload.php' || { echo '::error::runtime autoloader missing'; exit 1; }
+          echo "$listing" | grep -q 'daymark/vendor/akirk/wp-app/LICENSE' || { echo '::error::WP App license missing'; exit 1; }
+          for banned in 'daymark/tests/' 'daymark/docs/' 'daymark/README.md' 'daymark/CHANGELOG.md' 'daymark/CLAUDE.md' 'daymark/node_modules/' 'daymark/daymark-connector-'; do
             if echo "$listing" | grep -q "$banned"; then
               echo "::error::dev file leaked into zip: $banned"
               exit 1
@@ -95,7 +95,7 @@ jobs:
           # Only the runtime generated from its lockfile may be untracked.
           # Other untracked files are checkout strays, never release inputs.
           unzip -Z1 daymark.zip | sed -n 's|^daymark/||p' | grep -v '/$' | grep . | while read -r f; do
-            case "$f" in lib/framework/vendor/*) continue ;; esac
+            case "$f" in vendor/akirk/wp-app/*|vendor/composer/*|vendor/autoload.php) continue ;; esac
             git ls-files --error-unmatch "$f" >/dev/null 2>&1 || { echo "::error::untracked file in zip: $f"; exit 1; }
           done
 

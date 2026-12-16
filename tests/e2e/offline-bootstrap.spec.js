@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const client = fs.readFileSync(path.resolve(__dirname, '../../lib/framework/vendor/akirk/wp-app/assets/offline/client.js'), 'utf8');
+const client = fs.readFileSync(path.resolve(__dirname, '../../vendor/akirk/wp-app/assets/offline/client.js'), 'utf8');
 const adapter = fs.readFileSync(path.resolve(__dirname, '../../assets/offline-boot.js'), 'utf8');
 
 async function openShell(page, response) {

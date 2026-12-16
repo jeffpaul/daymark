@@ -10,12 +10,13 @@ if [ -d "$destination" ] && [ -n "$(ls -A "$destination")" ]; then
 fi
 workdir=$(mktemp -d)
 trap 'rm -rf "$workdir"' EXIT
-mkdir -p "$workdir/daymark" "$workdir/framework"
+mkdir -p "$workdir/daymark" "$workdir/runtime"
 # Never copy a developer's possibly stale runtime into the release.
-rsync -a --exclude-from=.distignore --exclude='.git' --exclude='/lib/framework/vendor/' ./ "$workdir/daymark/"
-cp lib/framework/composer.json lib/framework/composer.lock "$workdir/framework/"
-bash bin/build-framework.sh "$workdir/framework"
-mkdir -p "$workdir/daymark/lib/framework"
-mv "$workdir/framework/vendor" "$workdir/daymark/lib/framework/vendor"
+rsync -a --exclude-from=.distignore --exclude='.git' --exclude='/vendor/' ./ "$workdir/daymark/"
+cp composer.json composer.lock "$workdir/runtime/"
+composer install --working-dir="$workdir/runtime" --no-dev --no-interaction --prefer-dist --no-progress --no-scripts --no-plugins
+# Package repository notes are not runtime files.
+rm -f "$workdir/runtime/vendor/akirk/wp-app/AGENTS.md" "$workdir/runtime/vendor/akirk/wp-app/.gitattributes" "$workdir/runtime/vendor/akirk/wp-app/README.md"
+mv "$workdir/runtime/vendor" "$workdir/daymark/vendor"
 mkdir -p "$destination"
 rsync -a "$workdir/daymark/" "$destination/"

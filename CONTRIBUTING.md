@@ -109,12 +109,14 @@ the repo is symlinked into a WordPress install as `wp-content/plugins/daymark`.
 
 `.distignore` excludes development files from the installable distribution.
 `bash bin/build-dist.sh /tmp/daymark-dist` builds that distribution from source
-and installs the locked WP App runtime into `lib/framework/vendor/`, separate
-from development tools in `vendor/`. Neither generated directory is committed.
+and installs the locked runtime dependencies into `vendor/` with Composer's
+`--no-dev` option. Local `composer install` also installs development tools in
+`vendor/`; the distribution always builds its own production-only copy in a
+temporary directory. Generated dependencies are not committed.
 
-GitHub source archives contain the runtime manifest and lockfile instead of
-installed dependencies. Run `composer install --working-dir=lib/framework --no-dev`
-before using a source archive; use the release ZIP for a ready-to-install plugin.
+GitHub source archives contain the root Composer manifest and lockfile instead
+of installed dependencies. Run `composer install --no-dev` before using a
+source archive; use the release ZIP for a ready-to-install plugin.
 `bin/check-dist.sh` checks the tracked payload, allowing those source-only
 Composer files. Plugin Check builds and checks the complete distribution. Plugin Check uploads an installable `daymark-dist` artifact for manual
 Playground testing. Source-based previews need that built ZIP; installing the

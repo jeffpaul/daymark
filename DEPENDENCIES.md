@@ -9,11 +9,11 @@ every release. Checked at each release (see CONTRIBUTING.md, "Releasing").
 
 Daymark bundles `akirk/wp-app` (^2.4) without namespace prefixing so WP Apps
 share the framework registry and launcher integration across plugins. Its
-separate manifest and lockfile live in `lib/framework/`; run
-`bash bin/build-framework.sh` to install `lib/framework/vendor/`. Only the
-manifest and lockfile are committed; generated dependencies are ignored.
-Root `composer install` also installs the runtime. `bin/build-dist.sh` installs
-the locked runtime in a temporary directory and includes it in the release ZIP.
+runtime requirement lives in the root `composer.json`, with the exact
+version recorded in `composer.lock`. Run `composer install` for development,
+or `composer install --no-dev` for a source installation. Generated `vendor/`
+files are ignored. `bin/build-dist.sh` installs production dependencies in a
+temporary directory and includes that `vendor/` in the release ZIP.
 
 wp-app owns the offline document, safe bootstrap, exact asset precaching, and
 navigation fallback. Daymark adds push handlers through `worker_scripts` and

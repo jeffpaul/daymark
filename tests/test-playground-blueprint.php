@@ -76,7 +76,7 @@ class Test_Playground_Blueprint extends WP_UnitTestCase {
 
 	/** The preview loader must support the runtime dependency structure. */
 	public function test_pr_preview_loader_supports_runtime_dependencies(): void {
-		$lock = json_decode( (string) file_get_contents( $this->repo_path( 'lib/framework/composer.lock' ) ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local repository file.
+		$lock = json_decode( (string) file_get_contents( $this->repo_path( 'composer.lock' ) ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Local repository file.
 
 		$this->assertCount( 1, $lock['packages'], 'The preview loader supports the WP App package only; update it when adding runtime dependencies.' );
 		$this->assertSame( 'akirk/wp-app', $lock['packages'][0]['name'] );

@@ -44,7 +44,7 @@ mkdir "$work/zip"
 # Source archives keep the runtime manifest/lockfile for Composer setup.
 # The source archive's files. `git archive` reads .gitattributes from the tree
 # it is given, so the staged copy is the one that counts.
-git archive "$(git write-tree)" | tar -t | grep -v '/$' | grep -vE '^lib/framework/composer\.(json|lock)$' | LC_ALL=C sort > "$work/archive.txt"
+git archive "$(git write-tree)" | tar -t | grep -v '/$' | grep -vE '^composer\.(json|lock)$' | LC_ALL=C sort > "$work/archive.txt"
 
 status=0
 

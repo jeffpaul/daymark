@@ -75,8 +75,8 @@ jobs:
           tools: composer
           coverage: none
 
-      - name: Install runtime dependencies for deployment
-        run: bash bin/build-framework.sh
+      - name: Build distribution for deployment
+        run: bash bin/build-dist.sh "$RUNNER_TEMP/daymark-dist"
 
       # The action copies all of .wordpress-org/ into SVN `assets`, folders
       # included. Only the files at its top level are wordpress.org assets;
@@ -110,6 +110,7 @@ jobs:
           # The wordpress.org slug. Set here so a fork or a renamed
           # repository can never aim at a different plugin.
           SLUG: daymark
+          BUILD_DIR: ${{ runner.temp }}/daymark-dist
           # Left empty for a real deploy, so the action takes the version
           # from the tag (a leading "v" is dropped). A dry run may be on a
           # branch, which has no version, so it gets a placeholder that only
