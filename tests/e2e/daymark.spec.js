@@ -547,7 +547,7 @@ test('clicking a Timeline card opens its content on a full-screen post view, not
 	// Same title-click reasoning as the Mark card above.
 	await subCard.locator('.daymark-recent__title').click();
 	await expect(page).toHaveURL(/#post$/);
-	await expect(postBody.locator('.daymark-loading')).toHaveCount(0, { timeout: 20000 });
+	await expect(postBody.locator('.daymark-skeleton')).toHaveCount(0, { timeout: 20000 });
 	await expect(postBody.locator('.daymark-expand-content, .daymark-error')).toHaveCount(1);
 	await expect(page.locator('.daymark-sheet')).toHaveCount(0);
 });
@@ -3221,6 +3221,23 @@ test('notifications show replies to a Mark', async ({ page }) => {
 	await page.goto('/daymark/notifications');
 	await expect(page.getByText(reply).first()).toBeVisible();
 	await expect(page.getByText('On-site comment').first()).toBeVisible();
+
+	// "Mark all as read" is always in its place, so the list never moves.
+	const markAll = page.locator('[data-notif-mark-all]');
+	await expect(markAll).toBeEnabled();
+	const card = page.locator('.daymark-notif').filter({ hasText: reply }).first();
+	const top = (await card.boundingBox()).y;
+	await markAll.click();
+	await expect(markAll).toBeDisabled();
+	await expect(markAll).toBeVisible();
+	expect((await card.boundingBox()).y).toBeCloseTo(top, 0);
+
+	// The whole row opens the Mark, not only its title: a real tap on the
+	// line that says where the reply came from does too.
+	const href = await card.locator('.daymark-notif__open').getAttribute('href');
+	const meta = await card.locator('.daymark-note-card__meta').first().boundingBox();
+	await page.mouse.click(meta.x + 10, meta.y + meta.height / 2);
+	await expect(page).toHaveURL(href);
 });
 
 // --- Coverage for changes since 0.1.1 ---
@@ -3394,6 +3411,11 @@ test('home header/footer auto-hide in opposite directions and return on scroll o
 	await markNewestTimelineItemSeen(page);
 	await page.goto('/daymark');
 
+	// The loading placeholders alone can make the page taller than the
+	// viewport, so wait for real cards: scrolling before they arrive lets
+	// the browser's scroll-anchoring move the page when they do.
+	await expect(page.locator('[data-recent-list] .daymark-recent__item-wrap').nth(9)).toBeVisible();
+
 	// Real, live subscription-post images (this suite never cleans up its
 	// own real content — see openComposer()'s own docblock above) can
 	// still be loading in the background right after this goto. Each one
@@ -3483,6 +3505,10 @@ test('home header/footer auto-hide in opposite directions and return on scroll o
 // rendered — the appended pages already show everything. (The button only
 // appears as a no-IntersectionObserver fallback.)
 test('home does not render the redundant Load more button when infinite scroll is active', async ({ page }) => {
+	// Publishing 21 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3513,6 +3539,10 @@ test('home does not render the redundant Load more button when infinite scroll i
 // into view auto-fetches and appends the next page, growing the list
 // beyond one page. The bottom section-nav stays anchored throughout.
 test('infinite scroll appends more recent Marks as the sentinel enters view', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3551,6 +3581,10 @@ test('infinite scroll appends more recent Marks as the sentinel enters view', as
 // below the screen, so its cards and pictures are there by the time the
 // scroll arrives instead of showing up after a pause at the bottom.
 test('the Timeline asks for its next page before the scroll reaches the end', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3586,6 +3620,10 @@ test('the Timeline asks for its next page before the scroll reaches the end', as
 // When the next page fails to load, the Timeline says so and offers Retry,
 // instead of stopping silently behind its end mark.
 test('a failed Timeline page shows Retry, and Retry loads it', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3633,6 +3671,10 @@ test('a failed Timeline page shows Retry, and Retry loads it', async ({ page }) 
 // Search loads more as you scroll (it used to stop at 20) and shows how
 // many results there are.
 test('search shows a result count and loads more past the first 20', async ({ page }) => {
+	// Publishing 23 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	const tag = `${RUN_ID}page`;
 
 	await loginAs(page);
