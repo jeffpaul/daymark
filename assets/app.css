@@ -4851,7 +4851,12 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 
 /* The row's main link stretches over all of it, the way a Timeline card's
    title does (.daymark-recent__open). Every other control sits above that
-   layer and takes its own taps. */
+   layer and takes its own taps. The row keeps those layers to itself, so
+   none of them shows over the header or the bottom bar. */
+.daymark-notif {
+	isolation: isolate;
+}
+
 .daymark-notif:has(.daymark-notif__open) {
 	cursor: pointer;
 }
