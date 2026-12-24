@@ -5766,13 +5766,66 @@
 		noteLengthForm = result.form;
 	}
 
-	function skeletonRows(count) {
-		let out = '';
-		for (let i = 0; i < count; i++) {
-			out += '<div class="daymark-skeleton" aria-hidden="true"></div>';
-		}
-		return out;
+	// Loading placeholders, drawn in the shape of what replaces them, so a
+	// list settles into place instead of swapping grey bars for something
+	// else. `shape` is the kind of row the list holds:
+	//   card         a Timeline card beside the rail's icon column
+	//   notification an avatar and two lines
+	//   site         a followed site: its icon and name
+	//   connection   a row of Me's Connections card
+	// A card placeholder uses the real icon column, so the Timeline's rail
+	// and sunrise are already there when the posts arrive.
+	function skeletonRows(count, shape) {
+		const bone = (part) => `<span class="daymark-bone daymark-bone--${part}"></span>`;
+		const rows = {
+			card: isCompactList()
+				? bone('title')
+				: bone('title') + bone('line') + bone('meta'),
+			notification: `${bone('avatar')}<span class="daymark-skeleton__text">${bone('line')}${bone('meta')}</span>`,
+			site: bone('site') + bone('title'),
+			connection: `${bone('dot')}<span class="daymark-skeleton__text">${bone('title')}${bone('meta')}</span>`,
+		};
+		const row =
+			'card' === shape
+				? `<div class="daymark-skeleton daymark-skeleton--card" aria-hidden="true"><span class="daymark-recent__leadcol">${bone(
+						'icon'
+				  )}<span class="daymark-recent__typeicon"></span></span><span class="daymark-skeleton__card">${rows.card}</span></div>`
+				: `<div class="daymark-skeleton daymark-skeleton--${shape}" aria-hidden="true">${rows[shape]}</div>`;
+		return row.repeat(count);
 	}
+
+	// The post view's placeholder: a block for the picture when the post
+	// has one, then lines of text: a post with its own title is usually an
+	// article, one without is usually a line or two.
+	function postSkeletonHtml(item) {
+		const picture = item.featured_image_url || item.thumbnail;
+		const lines = item.title && !item.title_from_caption ? 8 : 2;
+		return `<div class="daymark-skeleton daymark-skeleton--post" aria-hidden="true">${
+			picture ? '<span class="daymark-bone daymark-bone--picture" data-skeleton-picture></span>' : ''
+		}<span class="daymark-skeleton__body">${'<span class="daymark-bone daymark-bone--line"></span>'.repeat(
+			lines
+		)}</span></div><span class="daymark-visually-hidden">${esc(__('Loading post', 'daymark'))}</span>`;
+	}
+
+	// The real size of each card picture this session has shown, by its
+	// address, so opening that post can hold the right amount of room for
+	// the picture before it loads.
+	const pictureSizes = new Map();
+	document.addEventListener(
+		'load',
+		(event) => {
+			const img = event.target;
+			if (
+				img instanceof HTMLImageElement &&
+				img.naturalWidth &&
+				img.naturalHeight &&
+				img.classList.contains('daymark-recent__thumb')
+			) {
+				pictureSizes.set(img.getAttribute('src'), { width: img.naturalWidth, height: img.naturalHeight });
+			}
+		},
+		true
+	);
 
 	// --- API helpers ---
 
@@ -6140,6 +6193,10 @@
 
 		const controller = SCREENS[target];
 		root.innerHTML = controller.render();
+		// Every screen opens at its top. Its placeholders can be as tall as
+		// the screen being left, so the old scroll position would otherwise
+		// carry over. init() then moves to a saved place, where there is one.
+		window.scrollTo(0, 0);
 		if (controller.bindEvents) {
 			controller.bindEvents();
 		}
@@ -6542,6 +6599,7 @@
 
 		let lastY = window.scrollY;
 		let ticking = false;
+		let focusMoving = false;
 
 		screen._onScroll = () => {
 			if (ticking) {
@@ -6560,6 +6618,14 @@
 					if (header) {
 						header.classList.remove('is-header-hidden');
 					}
+					lastY = y;
+					ticking = false;
+					return;
+				}
+
+				// The browser bringing a focused bar control into view, not
+				// the reader scrolling (see _onChromeFocusIn below).
+				if (focusMoving) {
 					lastY = y;
 					ticking = false;
 					return;
@@ -6608,6 +6674,15 @@
 			if (header) {
 				header.classList.remove('is-header-hidden');
 			}
+			// A bar still sliding in makes the browser scroll a little to
+			// reach the control. That scroll lands within the next two
+			// frames, and must not hide the bar again.
+			focusMoving = true;
+			window.requestAnimationFrame(() =>
+				window.requestAnimationFrame(() => {
+					focusMoving = false;
+				})
+			);
 		};
 
 		window.addEventListener('scroll', screen._onScroll, { passive: true });
@@ -8690,8 +8765,10 @@
 	// screen's own per-connector status list already established (see
 	// SuccessScreen.renderDetail(), now shown only when this device can't
 	// queue a publish), so a Mark's routing reads the same in both places.
-	// "Your site" is always first and always "Published" — the
-	// canonical destination is never itself a syndication target.
+	// "Your site" is always first: the canonical destination is never
+	// itself a syndication target. Being on this list means the Mark is
+	// there, so only a destination where something else happened (failed,
+	// not supported, not available) carries a badge.
 	function routingPanelMarkup(mark) {
 		const targets = Array.isArray(mark.targets) ? mark.targets : [];
 		const externalPosts =
@@ -8705,7 +8782,12 @@
 			.map((connectorId) => {
 				const entry = externalPosts[connectorId] || {};
 				const label = entry.label || connectorId;
-				const modifier = routingChipModifier(entry.status);
+				const chip =
+					'published' === entry.status
+						? ''
+						: `<span class="daymark-chip daymark-chip--${routingChipModifier(entry.status)}">${esc(
+								routingStatusLabel(entry.status)
+						  )}</span>`;
 				const target = entry.external_url
 					? `<a class="daymark-btn daymark-btn--text" href="${esc(
 							entry.external_url
@@ -8715,7 +8797,7 @@
 				<li class="daymark-syndication__item">
 					<div class="daymark-syndication__row">
 						${target}
-						<span class="daymark-chip daymark-chip--${modifier}">${esc(routingStatusLabel(entry.status))}</span>
+						${chip}
 					</div>
 					${syncRecencyMarkup(entry)}
 				</li>`;
@@ -8747,7 +8829,6 @@
 				<li class="daymark-syndication__item">
 					<div class="daymark-syndication__row">
 						${target}
-						<span class="daymark-chip daymark-chip--success">${esc(__('Shared', 'daymark'))}</span>
 					</div>
 					${sharedBy}
 				</li>`;
@@ -8757,7 +8838,6 @@
 			<li class="daymark-syndication__item">
 				<div class="daymark-syndication__row">
 					${siteLink}
-					<span class="daymark-chip daymark-chip--success">${esc(__('Published', 'daymark'))}</span>
 				</div>
 			</li>${rows}${copyRows}
 		</ul>`;
@@ -8788,8 +8868,6 @@
 
 	function routingStatusLabel(status) {
 		switch (status) {
-			case 'published':
-				return __('Published', 'daymark');
 			case 'mocked':
 				return __('Mocked', 'daymark');
 			case 'unsupported':
@@ -8808,9 +8886,6 @@
 	}
 
 	function routingChipModifier(status) {
-		if ('published' === status) {
-			return 'success';
-		}
 		if ('failed' === status || 'unsupported' === status || 'unavailable' === status) {
 			return 'danger';
 		}
@@ -9693,7 +9768,7 @@
 					<p class="daymark-status" data-recent-refresh-status aria-live="polite"></p>
 					<div class="daymark-recent__list" data-pending-timeline hidden></div>
 					<div class="daymark-recent__list" data-recent-list aria-busy="true">
-						${skeletonRows(3)}
+						${skeletonRows(3, 'card')}
 						<span class="daymark-visually-hidden">${esc(__('Loading your timeline', 'daymark'))}</span>
 					</div>
 					<div class="daymark-recent__sentinel" data-recent-sentinel aria-hidden="true"></div>
@@ -11084,7 +11159,7 @@
 					<h2 id="daymark-search-results-heading" class="daymark-visually-hidden">${esc(__('Results', 'daymark'))}</h2>
 					<p class="daymark-searchcount" data-search-count aria-live="polite" hidden></p>
 					<div class="daymark-recent__list" data-search-results>
-						${skeletonRows(3)}
+						${skeletonRows(3, 'card')}
 						<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>
 					</div>
 					<div class="daymark-recent__sentinel" data-search-sentinel aria-hidden="true" hidden></div>
@@ -12230,7 +12305,7 @@
 			this.showStart(false);
 			this.loadSuggestions(seq);
 			list.innerHTML =
-				skeletonRows(2) + '<span class="daymark-visually-hidden">' + esc(__('Searching', 'daymark')) + '</span>';
+				skeletonRows(2, 'card') + '<span class="daymark-visually-hidden">' + esc(__('Searching', 'daymark')) + '</span>';
 			// Targets the merged Timeline endpoint (not /marks) so a search
 			// covers subscription posts too by default; the Source filter
 			// narrows that down to just Marks (`mine=1`) or just one
@@ -12399,10 +12474,13 @@
 		return formatDateWithPhpFormat(new Date(parts[0], parts[1] - 1, parts[2]), config.dateFormat || 'F j, Y');
 	}
 
-	// Five weeks of empty squares, shown until the first month arrives so
-	// the screen below doesn't jump when it does.
+	// An empty weekday row and five weeks of empty squares, shown until the
+	// first month arrives so the screen below doesn't jump when it does.
 	function calendarGhostCells() {
-		return '<span class="daymark-cal__day daymark-cal__day--ghost" aria-hidden="true"></span>'.repeat(35);
+		return (
+			'<span class="daymark-cal__dow" aria-hidden="true">&nbsp;</span>'.repeat(7) +
+			'<span class="daymark-cal__day daymark-cal__day--ghost" aria-hidden="true"></span>'.repeat(35)
+		);
 	}
 
 	// The grid for one month: a row of weekday names, then a square per
@@ -12675,7 +12753,7 @@
 					<div class="daymark-meprofile__text">
 						<span class="daymark-mename">${esc(user.displayName || '')}</span>
 						${siteHost ? `<a class="daymark-mesite" href="${esc(config.siteUrl)}">${esc(siteHost)}</a>` : ''}
-						<span class="daymark-mesince" data-me-since hidden></span>
+						<span class="daymark-mesince" data-me-since>&nbsp;</span>
 					</div>
 				</div>
 				<section class="daymark-recent" aria-labelledby="daymark-me-scheduled-heading" data-me-scheduled-section hidden>
@@ -12689,7 +12767,7 @@
 				}>
 					<h2 id="daymark-me-drafts-heading" class="daymark-section-heading">${esc(__('Drafts', 'daymark'))}</h2>
 					<div class="daymark-recent__list" data-me-drafts>
-						${skeletonRows(2)}
+						${skeletonRows(2, 'card')}
 						<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>
 					</div>
 					<button type="button" class="daymark-btn daymark-btn--text daymark-medrafts__more" data-me-drafts-more hidden></button>
@@ -12718,7 +12796,7 @@
 						<div class="daymark-cal__grid" data-cal-grid>${calendarGhostCells()}</div>
 						<p class="daymark-cal__sum" data-cal-sum><span class="daymark-visually-hidden">${esc(
 							__('Loading', 'daymark')
-						)}</span></p>
+						)}</span>&nbsp;</p>
 					</div>
 					<div class="daymark-medays__day" data-cal-day aria-live="polite" hidden>
 						<h3 class="daymark-medays__dayhead" data-cal-dayhead></h3>
@@ -12728,7 +12806,7 @@
 				<section class="daymark-meconn" aria-labelledby="daymark-me-conn-heading" data-me-connections>
 					<h2 id="daymark-me-conn-heading" class="daymark-section-heading">${esc(__('Connections', 'daymark'))}</h2>
 					<div class="daymark-meconn__list" data-me-connlist aria-busy="true">
-						${skeletonRows(3)}
+						${skeletonRows(3, 'connection')}
 						<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>
 					</div>
 				</section>
@@ -13205,7 +13283,7 @@
 			let arr = Array.isArray(items) ? items : null;
 			if (!arr) {
 				list.innerHTML =
-					skeletonRows(1) + `<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>`;
+					skeletonRows(1, 'card') + `<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>`;
 				try {
 					arr = await apiGet('calendar/' + encodeURIComponent(day));
 				} catch (err) {
@@ -16899,7 +16977,12 @@
 		if (!url || contentShowsImage(content, url)) {
 			return '';
 		}
-		return postviewFeaturedHtml(`<img class="daymark-postview-featured__img" src="${esc(url)}" alt="" />`);
+		const size = pictureSizes.get(url);
+		return postviewFeaturedHtml(
+			`<img class="daymark-postview-featured__img" src="${esc(url)}" alt=""${
+				size ? ` width="${Number(size.width)}" height="${Number(size.height)}"` : ''
+			} />`
+		);
 	}
 
 	// A Mark or ordinary post's own content — straight from the site's own
@@ -17241,8 +17324,7 @@
 			</header>
 			<section class="daymark-screen">
 				<div class="daymark-postview" data-postview-body>
-					${skeletonRows(3)}
-					<span class="daymark-visually-hidden">${esc(__('Loading post', 'daymark'))}</span>
+					${postSkeletonHtml(item)}
 				</div>
 				<div class="daymark-postview-meta">
 					${isMark ? renderMarkDetails(item) : ''}
@@ -17468,10 +17550,16 @@
 				return;
 			}
 			const { kind, item } = this.view;
-			body.innerHTML =
-				'<p class="daymark-loading"><span class="daymark-spinner" aria-hidden="true"></span> ' +
-				esc(__('Loading…', 'daymark')) +
-				'</p>';
+			// render() already drew the placeholder; "Refresh content" and a
+			// retry draw it again.
+			if (!body.querySelector('.daymark-skeleton')) {
+				body.innerHTML = postSkeletonHtml(item);
+			}
+			const picture = body.querySelector('[data-skeleton-picture]');
+			const size = pictureSizes.get(item.featured_image_url || item.thumbnail);
+			if (picture && size) {
+				picture.style.aspectRatio = `${size.width} / ${size.height}`;
+			}
 			try {
 				const html =
 					'sub' === kind
@@ -17599,7 +17687,6 @@
 					<button type="button" class="daymark-btn daymark-btn--secondary daymark-thread__show" data-thread-show>${statIcon(
 						COMMENT_GLYPH
 					)}<span>${esc(__('Show replies', 'daymark'))}</span></button>
-					<p class="daymark-thread__note">${esc(__('Loads the replies from the original site.', 'daymark'))}</p>
 				</div>
 			</section>`;
 		},
@@ -18812,7 +18899,7 @@
 				if (!helper.network) {
 					return `
 							<span class="daymark-dest__name">${esc(helper.label)}</span>
-							<span class="daymark-chip daymark-chip--muted">${esc(__('Via plugin', 'daymark'))}</span>`;
+							<span class="daymark-dest__via">${esc(__('Via plugin', 'daymark'))}</span>`;
 				}
 				const account = helper.account
 					? `<bdi class="daymark-dest__account" id="daymark-helper-account-${esc(helper.id)}">${esc(helper.account)}</bdi>`
@@ -21136,14 +21223,14 @@
 							<option value="">${esc(__('All sources', 'daymark'))}</option>
 						</select>
 					</div>
-					<button type="button" class="daymark-btn daymark-btn--text daymark-notif-toolbar__markall" data-notif-mark-all hidden>${esc(
+					<button type="button" class="daymark-btn daymark-btn--text daymark-notif-toolbar__markall" data-notif-mark-all disabled>${esc(
 						__('Mark all as read', 'daymark')
 					)}</button>
 				</div>
 				<div class="daymark-recent__list daymark-notif-list" id="daymark-notif-panel" role="tabpanel" aria-labelledby="daymark-notif-tab-${esc(
 					notificationsTab
 				)}" data-notification-list>
-					${skeletonRows(3)}
+					${skeletonRows(3, 'notification')}
 					<span class="daymark-visually-hidden">${esc(__('Loading notifications', 'daymark'))}</span>
 				</div>
 				<div class="daymark-notif-undo" data-notif-undo hidden>
@@ -21379,7 +21466,9 @@
 			}
 			const markAll = root.querySelector('[data-notif-mark-all]');
 			if (markAll) {
-				markAll.hidden = !unread;
+				// Always there, so the list doesn't move when the first
+				// unread notification arrives or the last one is read.
+				markAll.disabled = !unread;
 			}
 		},
 
@@ -21417,7 +21506,10 @@
 		},
 
 		// Every notification shares one frame: an avatar or icon, an unread
-		// dot, the summary and any excerpt, then its links and actions.
+		// dot, the summary and any excerpt, then its links and actions. Its
+		// one main link (.daymark-notif__open: the post it's about, or where
+		// to fix a notice) stretches over the whole row, so a tap anywhere
+		// but on another control opens it.
 		renderShell(item, parts) {
 			const unread = !item.read;
 			const commentId = Number(item.comment_ID || item.comment_id || 0);
@@ -21519,7 +21611,7 @@
 			const replyTo = 'reply' === kind && item.reply_to && item.reply_to.url ? item.reply_to : null;
 			const title = replyTo ? replyTo.title : item.post_title || __('(untitled Mark)', 'daymark');
 			let titleHtml = item.post_url
-				? `<a href="${esc(item.post_url)}" data-notif-open>${esc(title)}</a>`
+				? `<a class="daymark-notif__open" href="${esc(item.post_url)}" data-notif-open>${esc(title)}</a>`
 				: `<strong>${esc(title)}</strong>`;
 			if (replyTo) {
 				titleHtml = this.followedPostLink(replyTo.url, replyTo.subscription_post_id, title);
@@ -21669,8 +21761,8 @@
 				return `<strong>${esc(label)}</strong>`;
 			}
 			return id > 0
-				? `<a href="${esc(url)}" data-notif-open data-notif-subpost="${esc(String(id))}">${esc(label)}</a>`
-				: `<a href="${esc(url)}" target="_blank" rel="noopener" data-notif-open>${esc(label)}</a>`;
+				? `<a class="daymark-notif__open" href="${esc(url)}" data-notif-open data-notif-subpost="${esc(String(id))}">${esc(label)}</a>`
+				: `<a class="daymark-notif__open" href="${esc(url)}" target="_blank" rel="noopener" data-notif-open>${esc(label)}</a>`;
 		},
 
 		seeRepliesLink(url, subscriptionPostId) {
@@ -21725,7 +21817,7 @@
 			const name = (item) => item.comment_author || item.author || __('Someone', 'daymark');
 			const title = first.post_title || __('(untitled Mark)', 'daymark');
 			const titleHtml = first.post_url
-				? `<a href="${esc(first.post_url)}" data-notif-open>${esc(title)}</a>`
+				? `<a class="daymark-notif__open" href="${esc(first.post_url)}" data-notif-open>${esc(title)}</a>`
 				: `<strong>${esc(title)}</strong>`;
 			const summary = sprintf(
 				esc(
@@ -21794,11 +21886,9 @@
 					isDead ? __('stopped updating.', 'daymark') : __("isn't updating right now.", 'daymark')
 				)}</p>
 				${reason ? `<p class="daymark-note-card__text">${reason}</p>` : ''}
-				<p class="daymark-note-card__meta"><span class="daymark-chip daymark-chip--danger">${esc(
-					isDead ? __('Feed error', 'daymark') : __('Feed issue', 'daymark')
-				)}</span>${item.date_gmt ? ' &middot; ' + esc(relativeTime(item.date_gmt)) : ''}</p>`;
+				${this.renderMeta(item)}`;
 			const links = config.adminSubscriptionsUrl
-				? `<a class="daymark-note-card__link" href="${esc(config.adminSubscriptionsUrl)}">${esc(
+				? `<a class="daymark-note-card__link daymark-notif__open" href="${esc(config.adminSubscriptionsUrl)}">${esc(
 						__('→ Manage subscriptions', 'daymark')
 				  )}</a>`
 				: '';
@@ -21831,11 +21921,9 @@
 					)
 				)}</p>
 				${list ? `<p class="daymark-note-card__text">${esc(list)}</p>` : ''}
-				<p class="daymark-note-card__meta"><span class="daymark-chip daymark-chip--danger">${esc(
-					__('Feed issues', 'daymark')
-				)}</span>${item.date_gmt ? ' &middot; ' + esc(relativeTime(item.date_gmt)) : ''}</p>`;
+				${this.renderMeta(item)}`;
 			const links = item.manage_url
-				? `<a class="daymark-note-card__link" href="${esc(item.manage_url)}">${esc(__('→ See which sites', 'daymark'))}</a>`
+				? `<a class="daymark-note-card__link daymark-notif__open" href="${esc(item.manage_url)}">${esc(__('→ See which sites', 'daymark'))}</a>`
 				: '';
 			return this.renderShell(item, { figure: this.renderFigure(item), body, links });
 		},
@@ -21844,12 +21932,8 @@
 		// owner may want to know about their own active-plugin setup and
 		// decide on. Stays until archived.
 		renderPluginOverlapItem(item) {
-			const body = `
-				<p class="daymark-notif__summary">${esc(item.message || '')}</p>
-				<p class="daymark-note-card__meta"><span class="daymark-chip daymark-chip--muted">${esc(
-					__('Plugin overlap', 'daymark')
-				)}</span></p>`;
-			const links = `<a class="daymark-note-card__link" href="${esc(config.pluginsUrl || '#')}">${esc(
+			const body = `<p class="daymark-notif__summary">${esc(item.message || '')}</p>`;
+			const links = `<a class="daymark-note-card__link daymark-notif__open" href="${esc(config.pluginsUrl || '#')}">${esc(
 				__('→ Manage plugins', 'daymark')
 			)}</a>`;
 			return this.renderShell(item, { figure: this.renderFigure(item), body, links });
@@ -22056,7 +22140,7 @@
 				this.renderList(root.querySelector('[data-notification-list]'));
 				announce(__("Couldn't mark notifications as read.", 'daymark'));
 			}
-			button.disabled = false;
+			this.refreshCounts();
 		},
 
 		// Archiving removes the notification (or every like in a grouped
@@ -22287,7 +22371,7 @@
 				}
 				</div>
 				<div class="daymark-recent__list" data-following-list>
-					${skeletonRows(3)}
+					${skeletonRows(3, 'site')}
 					<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>
 				</div>
 			</section>
