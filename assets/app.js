@@ -6193,6 +6193,10 @@
 
 		const controller = SCREENS[target];
 		root.innerHTML = controller.render();
+		// Every screen opens at its top. Its placeholders can be as tall as
+		// the screen being left, so the old scroll position would otherwise
+		// carry over. init() then moves to a saved place, where there is one.
+		window.scrollTo(0, 0);
 		if (controller.bindEvents) {
 			controller.bindEvents();
 		}
