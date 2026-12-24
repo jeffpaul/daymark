@@ -547,7 +547,7 @@ test('clicking a Timeline card opens its content on a full-screen post view, not
 	// Same title-click reasoning as the Mark card above.
 	await subCard.locator('.daymark-recent__title').click();
 	await expect(page).toHaveURL(/#post$/);
-	await expect(postBody.locator('.daymark-loading')).toHaveCount(0, { timeout: 20000 });
+	await expect(postBody.locator('.daymark-skeleton')).toHaveCount(0, { timeout: 20000 });
 	await expect(postBody.locator('.daymark-expand-content, .daymark-error')).toHaveCount(1);
 	await expect(page.locator('.daymark-sheet')).toHaveCount(0);
 });
@@ -3221,6 +3221,23 @@ test('notifications show replies to a Mark', async ({ page }) => {
 	await page.goto('/daymark/notifications');
 	await expect(page.getByText(reply).first()).toBeVisible();
 	await expect(page.getByText('On-site comment').first()).toBeVisible();
+
+	// "Mark all as read" is always in its place, so the list never moves.
+	const markAll = page.locator('[data-notif-mark-all]');
+	await expect(markAll).toBeEnabled();
+	const card = page.locator('.daymark-notif').filter({ hasText: reply }).first();
+	const top = (await card.boundingBox()).y;
+	await markAll.click();
+	await expect(markAll).toBeDisabled();
+	await expect(markAll).toBeVisible();
+	expect((await card.boundingBox()).y).toBeCloseTo(top, 0);
+
+	// The whole row opens the Mark, not only its title: a real tap on the
+	// line that says where the reply came from does too.
+	const href = await card.locator('.daymark-notif__open').getAttribute('href');
+	const meta = await card.locator('.daymark-note-card__meta').first().boundingBox();
+	await page.mouse.click(meta.x + 10, meta.y + meta.height / 2);
+	await expect(page).toHaveURL(href);
 });
 
 // --- Coverage for changes since 0.1.1 ---

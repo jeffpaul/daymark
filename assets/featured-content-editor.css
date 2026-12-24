@@ -333,8 +333,8 @@
  *    assets/featured-content.css applies to the published post, scoped here
  *    inside the preview wrap so the sidebar preview and the front-end
  *    rendering can never disagree about what a given value shows. The one
- *    deliberate difference is the box (margin/padding/background wash +
- *    border-left) borrowed from the brand palette, since the editor sidebar,
+ *    deliberate difference is the box (margin/padding/background wash, and
+ *    no side bar) borrowed from the brand palette, since the editor sidebar,
  *    unlike a real theme's blockquote context, has no surrounding chrome to
  *    anchor the block.
  */
@@ -382,7 +382,7 @@
 .daymark-fc-preview-wrap .daymark-featured-quote {
 	margin: 0 0 4px;
 	padding: 8px 12px;
-	border-inline-start: 4px solid #ffd9a8;
+	border: 0;
 	background: rgba(201, 58, 6, 0.06);
 }
 
