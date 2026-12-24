@@ -6599,6 +6599,7 @@
 
 		let lastY = window.scrollY;
 		let ticking = false;
+		let focusMoving = false;
 
 		screen._onScroll = () => {
 			if (ticking) {
@@ -6617,6 +6618,14 @@
 					if (header) {
 						header.classList.remove('is-header-hidden');
 					}
+					lastY = y;
+					ticking = false;
+					return;
+				}
+
+				// The browser bringing a focused bar control into view, not
+				// the reader scrolling (see _onChromeFocusIn below).
+				if (focusMoving) {
 					lastY = y;
 					ticking = false;
 					return;
@@ -6665,6 +6674,15 @@
 			if (header) {
 				header.classList.remove('is-header-hidden');
 			}
+			// A bar still sliding in makes the browser scroll a little to
+			// reach the control. That scroll lands within the next two
+			// frames, and must not hide the bar again.
+			focusMoving = true;
+			window.requestAnimationFrame(() =>
+				window.requestAnimationFrame(() => {
+					focusMoving = false;
+				})
+			);
 		};
 
 		window.addEventListener('scroll', screen._onScroll, { passive: true });

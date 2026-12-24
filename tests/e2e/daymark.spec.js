@@ -3411,6 +3411,11 @@ test('home header/footer auto-hide in opposite directions and return on scroll o
 	await markNewestTimelineItemSeen(page);
 	await page.goto('/daymark');
 
+	// The loading placeholders alone can make the page taller than the
+	// viewport, so wait for real cards: scrolling before they arrive lets
+	// the browser's scroll-anchoring move the page when they do.
+	await expect(page.locator('[data-recent-list] .daymark-recent__item-wrap').nth(9)).toBeVisible();
+
 	// Real, live subscription-post images (this suite never cleans up its
 	// own real content — see openComposer()'s own docblock above) can
 	// still be loading in the background right after this goto. Each one
