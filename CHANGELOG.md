@@ -24,6 +24,14 @@ can't act on them.
 
 - A Check In now shows the weather Daymark saved with it, and a photo shows its camera details, such as "iPhone 16 Pro · f/1.8 · 1/120s". Both appear when you open the post in the app and in a small line under the post on your site. A new switch in Settings -> Daymark -> Data & privacy keeps them off your site, so they show in the app only. ([#666](https://github.com/jeffpaul/daymark/pull/666))
 
+### Changed
+
+- Daymark's screens are calmer and hold still. While a screen loads you see the outline of what is coming, so posts and buttons no longer jump as they arrive. Tapping anywhere on a notification opens it, not only its title. A quote card loses its colored side bar, "Where this went" shows a badge only when something didn't work, and a few lines of text that repeated what was already on the screen are gone. ([#670](https://github.com/jeffpaul/daymark/pull/670))
+
+### Fixed
+
+- Moving to a button in the top or bottom bar with the keyboard keeps both bars on screen. Before, the page could scroll slightly and hide one again. ([#670](https://github.com/jeffpaul/daymark/pull/670))
+
 ## [0.24.0] - 2026-12-15
 
 Daymark 0.24.0 makes room for bigger screens and for help from an AI agent, while everything you post still lives on your own site first. On an iPad, a laptop or an open foldable phone, the tabs move to a rail down the side and the column of posts is wider. An AI agent you connect to your site can post a Mark, catch you up on the sites you follow, and tell you who responded. Following friends' own sites gets quicker: pictures load as you scroll and at a size that fits your screen, and push updates from the sites you follow now arrive. You can also try Daymark from its wordpress.org page before installing it, and show the app in any font from your site's Font Library.

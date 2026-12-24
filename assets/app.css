@@ -1384,8 +1384,8 @@ h2[tabindex='-1']:focus {
 }
 
 /* A quote Featured Content in a card's banner slot (renderQuoteBanner() in
-   app.js), where a featured image would go: the quote large, with a bar
-   down its left edge like the quote in the post view, then its credit.
+   app.js), where a featured image would go: the quote large, on the
+   accent wash, then its credit.
    A long quote is clamped to six lines; the server also cuts it to a
    card-sized length. */
 .daymark-recent__thumbwrap--quote {
@@ -1395,7 +1395,6 @@ h2[tabindex='-1']:focus {
 	width: 100%;
 	padding: var(--daymark-spacing-md);
 	background: var(--daymark-accent-wash);
-	border-inline-start: 4px solid var(--daymark-accent);
 	box-sizing: border-box;
 	text-align: start;
 }
@@ -2875,12 +2874,6 @@ button.daymark-cal__day {
 	border: 1px solid var(--daymark-border);
 	border-radius: var(--daymark-radius);
 	overflow: hidden;
-}
-
-/* While the rows load, the placeholders sit inside the card's outline. */
-.daymark-meconn__list[aria-busy='true'] {
-	gap: var(--daymark-spacing-sm);
-	border-color: transparent;
 }
 
 .daymark-meconn__row {
@@ -4571,6 +4564,12 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	font-size: 14px;
 }
 
+/* A linked name starts where a plain one does. */
+.daymark-syndication__row .daymark-btn--text {
+	width: auto;
+	padding-inline: 0;
+}
+
 /* A backflow_supported target's sync recency (issue #258), and which
    plugin shared a copy (issue #558) — a quieter second line under its
    row, not another chip, since it's informational rather than a status
@@ -4666,15 +4665,16 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	gap: var(--daymark-spacing-sm);
 }
 
-.daymark-notif-toolbar:has(> [hidden]:first-child + [hidden]) {
-	display: none;
-}
-
 .daymark-notif-toolbar__markall {
 	flex-shrink: 0;
 	margin-inline-start: auto;
 	width: auto;
 	padding: 0;
+}
+
+.daymark-notif-toolbar__markall:disabled {
+	color: var(--daymark-text-muted);
+	text-decoration: none;
 }
 
 .daymark-notif-toolbar .daymark-notif-filter {
@@ -4688,6 +4688,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 /* Notifications are flat rows, not boxed cards, so a long list reads
    quickly. */
 .daymark-notif.daymark-note-card {
+	position: relative;
 	gap: var(--daymark-spacing-xs);
 	padding: var(--daymark-spacing-sm) var(--daymark-spacing-sm) var(--daymark-spacing-xs);
 	border: none;
@@ -4846,6 +4847,40 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-notif__summary a {
 	color: inherit;
 	font-weight: 600;
+}
+
+/* The row's main link stretches over all of it, the way a Timeline card's
+   title does (.daymark-recent__open). Every other control sits above that
+   layer and takes its own taps. The row keeps those layers to itself, so
+   none of them shows over the header or the bottom bar. */
+.daymark-notif {
+	isolation: isolate;
+}
+
+.daymark-notif:has(.daymark-notif__open) {
+	cursor: pointer;
+}
+
+.daymark-notif__open::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	border-radius: var(--daymark-radius-sm, 8px);
+}
+
+.daymark-notif__open:focus-visible {
+	outline: none;
+}
+
+.daymark-notif__open:focus-visible::after {
+	outline: 2px solid var(--daymark-accent);
+	outline-offset: -2px;
+}
+
+.daymark-notif :is(a, button, .daymark-reply, .daymark-notif__who):not(.daymark-notif__open) {
+	position: relative;
+	z-index: 2;
 }
 
 /* Actions line up under the text, not under the avatar; read and archive
@@ -5136,9 +5171,140 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 }
 
 /* --- Loading skeleton --- */
+/* A placeholder in the shape of the row it stands in for (skeletonRows()
+   and postSkeletonHtml(), app.js). The wrapper copies that row's own
+   spacing and height; the bones inside it shimmer. */
 .daymark-skeleton {
-	height: 64px;
+	display: flex;
+	align-items: center;
+	gap: var(--daymark-spacing-sm);
+}
+
+.daymark-skeleton__text {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--daymark-spacing-sm);
+	min-width: 0;
+}
+
+.daymark-skeleton--card {
+	align-items: flex-start;
+}
+
+.daymark-skeleton__card {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	justify-content: center;
+	gap: 12px;
+	min-width: 0;
+	min-height: 64px;
+	padding: var(--daymark-spacing-md);
+	border: 1px solid var(--daymark-border);
 	border-radius: var(--daymark-radius);
+	box-sizing: border-box;
+}
+
+.daymark-skeleton--notification {
+	min-height: 84px;
+	padding: var(--daymark-spacing-sm);
+	/* Past the unread dot's own column. */
+	padding-inline-start: calc(8px + 2 * var(--daymark-spacing-sm));
+	box-sizing: border-box;
+}
+
+.daymark-skeleton--site {
+	gap: var(--daymark-spacing-md);
+	min-height: 66px;
+	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
+	border: 1px solid var(--daymark-border);
+	border-radius: var(--daymark-radius);
+	box-sizing: border-box;
+}
+
+.daymark-skeleton--connection {
+	gap: 12px;
+	min-height: 60px;
+	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
+	box-sizing: border-box;
+}
+
+.daymark-skeleton--connection + .daymark-skeleton--connection {
+	border-top: 1px solid var(--daymark-border);
+}
+
+.daymark-skeleton--post {
+	flex-direction: column;
+	align-items: stretch;
+	gap: var(--daymark-spacing-md);
+}
+
+.daymark-skeleton__body {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
+}
+
+.daymark-bone {
+	display: block;
+	flex-shrink: 0;
+	height: 12px;
+	border-radius: 6px;
+}
+
+.daymark-bone--title {
+	width: 55%;
+	height: 14px;
+}
+
+.daymark-bone--line {
+	width: 90%;
+}
+
+.daymark-skeleton__body .daymark-bone--line:last-child {
+	width: 60%;
+}
+
+.daymark-bone--meta {
+	width: 30%;
+	height: 10px;
+}
+
+.daymark-bone--icon {
+	width: 32px;
+	height: 32px;
+	border-radius: 8px;
+}
+
+.daymark-bone--avatar {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+}
+
+.daymark-bone--dot {
+	width: 36px;
+	height: 36px;
+	border-radius: 50%;
+}
+
+.daymark-bone--site {
+	width: 48px;
+	height: 48px;
+	border-radius: var(--daymark-radius-sm);
+}
+
+.daymark-bone--picture {
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	border-radius: var(--daymark-radius-sm);
+}
+
+.daymark-bone,
+.daymark-lookback__tile.daymark-skeleton {
 	background: linear-gradient(
 		90deg,
 		var(--daymark-surface) 25%,
@@ -6013,7 +6179,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	padding-inline-start: calc(var(--daymark-tap-min) / 2 - 14px);
 }
 
-.daymark-recent:has([data-recent-list] .daymark-recent__typeicon) .daymark-timeline-flourish--end,
+.daymark-recent:has([data-recent-list] .daymark-recent__item-wrap .daymark-recent__typeicon) .daymark-timeline-flourish--end,
 .daymark-screen:has(.daymark-recent__typeicon) > .daymark-timeline-flourish--start {
 	display: block;
 }
@@ -6751,7 +6917,8 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 @media (prefers-reduced-motion: reduce) {
 	.daymark-sheet__panel,
 	.daymark-spinner,
-	.daymark-skeleton,
+	.daymark-bone,
+	.daymark-lookback__tile.daymark-skeleton,
 	.daymark-strip__alt--loading,
 	.daymark-recorder__dot {
 		animation: none;
