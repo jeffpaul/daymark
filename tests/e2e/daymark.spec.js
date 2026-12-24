@@ -3505,6 +3505,10 @@ test('home header/footer auto-hide in opposite directions and return on scroll o
 // rendered — the appended pages already show everything. (The button only
 // appears as a no-IntersectionObserver fallback.)
 test('home does not render the redundant Load more button when infinite scroll is active', async ({ page }) => {
+	// Publishing 21 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3535,6 +3539,10 @@ test('home does not render the redundant Load more button when infinite scroll i
 // into view auto-fetches and appends the next page, growing the list
 // beyond one page. The bottom section-nav stays anchored throughout.
 test('infinite scroll appends more recent Marks as the sentinel enters view', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3573,6 +3581,10 @@ test('infinite scroll appends more recent Marks as the sentinel enters view', as
 // below the screen, so its cards and pictures are there by the time the
 // scroll arrives instead of showing up after a pause at the bottom.
 test('the Timeline asks for its next page before the scroll reaches the end', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3608,6 +3620,10 @@ test('the Timeline asks for its next page before the scroll reaches the end', as
 // When the next page fails to load, the Timeline says so and offers Retry,
 // instead of stopping silently behind its end mark.
 test('a failed Timeline page shows Retry, and Retry loads it', async ({ page }) => {
+	// Publishing 22 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	await loginAs(page);
 	await page.goto('/daymark');
 
@@ -3655,6 +3671,10 @@ test('a failed Timeline page shows Retry, and Retry loads it', async ({ page }) 
 // Search loads more as you scroll (it used to stop at 20) and shows how
 // many results there are.
 test('search shows a result count and loads more past the first 20', async ({ page }) => {
+	// Publishing 23 Marks one after another can use up most of the usual
+	// 30 seconds on a slow CI runner, before the checks below begin.
+	test.setTimeout(60000);
+
 	const tag = `${RUN_ID}page`;
 
 	await loginAs(page);
