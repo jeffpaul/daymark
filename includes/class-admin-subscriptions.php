@@ -715,9 +715,13 @@ class Daymark_Admin_Subscriptions {
 	 * @return void
 	 */
 	private function render_general_tab(): void {
+		// While the welcome notice is up, it already shows the code and the
+		// bookmarklet at the top of this same screen.
+		if ( ! Daymark_Admin_Welcome::is_pending() ) {
+			$this->render_open_on_phone();
+			$this->render_bookmarklet();
+		}
 		?>
-		<?php $this->render_open_on_phone(); ?>
-		<?php $this->render_bookmarklet(); ?>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="daymark_general_save" />
 			<?php wp_nonce_field( 'daymark_general_save', 'daymark_general_save_nonce' ); ?>
@@ -781,7 +785,7 @@ class Daymark_Admin_Subscriptions {
 		?>
 		<h2><?php esc_html_e( 'Reblog, Like, and Follow from your browser', 'daymark' ); ?></h2>
 		<p><?php esc_html_e( 'Drag this button to your browser\'s bookmarks bar. On any post you\'re reading, click it to Reblog the post to your site, Like it, or follow the site it\'s on.', 'daymark' ); ?></p>
-		<p><?php echo Daymark_Bookmarklet::button_html( 'button-primary' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in button_html(). ?></p>
+		<p><?php echo Daymark_Bookmarklet::button_html(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in button_html(). ?></p>
 		<p class="description"><?php esc_html_e( 'Show the bookmarks bar first if it\'s hidden. Everyone who can write Marks on this site can use it, signed in as themselves.', 'daymark' ); ?></p>
 		<?php
 	}
@@ -1682,7 +1686,7 @@ class Daymark_Admin_Subscriptions {
 									placeholder="example.com"
 									required="required"
 								/>
-								<p class="description"><?php esc_html_e( 'Daymark will look for a feed at this address — a specific section (e.g. a Notes archive) or a feed URL itself both work, so you can subscribe to more than one feed on the same site. The scheme (https://) is optional — assumed when left off.', 'daymark' ); ?></p>
+								<p class="description"><?php esc_html_e( 'A site\'s address works, and so does one section of it (such as a Notes page) or a feed address. To follow more than one feed on a site, add each one.', 'daymark' ); ?></p>
 							</td>
 						</tr>
 					</table>
@@ -2880,7 +2884,7 @@ class Daymark_Admin_Subscriptions {
 					</th>
 					<td>
 						<input type="file" name="daymark_opml_file" id="daymark_opml_file" accept=".opml,.xml" required="required" />
-						<p class="description"><?php esc_html_e( 'Each entry is imported individually — one bad entry will not stop the rest from importing.', 'daymark' ); ?></p>
+						<p class="description"><?php esc_html_e( 'If a site in the file can\'t be added, the rest are still imported.', 'daymark' ); ?></p>
 					</td>
 				</tr>
 			</table>
@@ -3571,7 +3575,7 @@ class Daymark_Admin_Subscriptions {
 			),
 		);
 		?>
-		<p><?php esc_html_e( 'Daymark works with these plugins and services. Each one adds a way to reach other sites without Daymark reimplementing it.', 'daymark' ); ?></p>
+		<p><?php esc_html_e( 'Daymark works with these plugins and services. Each one adds a way to reach other sites.', 'daymark' ); ?></p>
 		<?php foreach ( $groups as $group => $text ) : ?>
 			<h2><?php echo esc_html( $text['heading'] ); ?></h2>
 			<p><?php echo esc_html( $text['intro'] ); ?></p>
@@ -3641,7 +3645,7 @@ class Daymark_Admin_Subscriptions {
 					<?php elseif ( ! $on_wporg ) : ?>
 						<a href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary"><?php esc_html_e( 'Get it from GitHub', 'daymark' ); ?></a>
 					<?php elseif ( current_user_can( 'install_plugins' ) ) : ?>
-						<a href="<?php echo esc_url( $this->connector_install_url( $connector['wporg_slug'] ) ); ?>" class="button button-primary"><?php esc_html_e( 'Install Now', 'daymark' ); ?></a>
+						<a href="<?php echo esc_url( $this->connector_install_url( $connector['wporg_slug'] ) ); ?>" class="button <?php echo 'start' === ( $connector['group'] ?? 'optional' ) ? 'button-primary' : 'button-secondary'; ?>"><?php esc_html_e( 'Install Now', 'daymark' ); ?></a>
 					<?php else : ?>
 						<a href="<?php echo esc_url( $link ); ?>" target="_blank" rel="noopener noreferrer" class="button button-secondary"><?php esc_html_e( 'Get it from WordPress.org', 'daymark' ); ?></a>
 					<?php endif; ?>
@@ -4332,7 +4336,7 @@ class Daymark_Admin_Subscriptions {
 					</tr>
 				<?php endforeach; ?>
 			</table>
-			<?php submit_button( __( 'Save settings', 'daymark' ) ); ?>
+			<?php submit_button( __( 'Save changes', 'daymark' ) ); ?>
 		</form>
 		<?php
 	}

@@ -1052,7 +1052,9 @@
 	 * server-side, an unverified `/favicon.ico` URL that 404s more often
 	 * than not) wired to degrade to a glyph span in the same visual slot on
 	 * load failure, rather than the browser's broken-image icon. Pairs with
-	 * the single delegated 'error' listener registered at boot below.
+	 * the single delegated 'error' listener registered at boot below. An
+	 * empty glyph leaves the slot plain (a Check In's map, whose pin is
+	 * drawn over it either way).
 	 *
 	 * Every card picture and site icon comes through here, so they are all
 	 * lazy: a page of the Timeline is twenty cards, and only the ones near
@@ -1712,7 +1714,7 @@
 	}
 
 	// Other people's engagement with your own Mark, as plain text
-	// ("3 likes · 1 comment · 2 reblogs"), not icons. On a followed post the
+	// ("3 likes", "1 comment", "2 reblogs"), not icons. On a followed post the
 	// heart, bubble, and reblog icons are actions you take; showing the same
 	// icons as read-only counts on your own Marks made them look tappable
 	// when they weren't. Nothing renders while every count is zero.
@@ -1755,7 +1757,7 @@
 			);
 		}
 		return parts.length
-			? `<span class="daymark-engagement">${parts.join('<span aria-hidden="true"> · </span>')}</span>`
+			? `<span class="daymark-engagement">${parts.join(' ')}</span>`
 			: '';
 	}
 
@@ -2034,7 +2036,7 @@
 		return status
 			? sprintf(
 					/* translators: 1: action label (e.g. "Unlike"), 2: delivery status */
-					__('%1$s · %2$s', 'daymark'),
+					__('%1$s (%2$s)', 'daymark'),
 					label,
 					status
 			  )
@@ -3376,9 +3378,9 @@
 		} else if (kind === 'saved') {
 			el.textContent = __('Saved', 'daymark');
 		} else if (kind === 'offline') {
-			el.textContent = __('Saved offline — will sync automatically', 'daymark');
+			el.textContent = __("Saved on this device. Syncs when you're back online.", 'daymark');
 		} else if (kind === 'error') {
-			el.textContent = __('Not saved yet — will retry', 'daymark');
+			el.textContent = __('Not saved yet. Trying again soon.', 'daymark');
 		} else {
 			el.textContent = '';
 		}
@@ -7416,7 +7418,10 @@
 		}
 		// The author and site, when known. The author comes only from Parse
 		// This (see Daymark_Parse_This), so most previews show the site alone.
-		const byline = [result.author, result.site].filter(Boolean).join(' · ');
+		const byline = [result.author, result.site]
+			.filter(Boolean)
+			.map((part) => `<span>${esc(part)}</span>`)
+			.join(' ');
 		return `
 			${
 				result.image
@@ -7434,7 +7439,7 @@
 						  )}</p>`
 						: ''
 				}
-				${byline ? `<p class="daymark-oembed-preview__site">${esc(byline)}</p>` : ''}
+				${byline ? `<p class="daymark-oembed-preview__site">${byline}</p>` : ''}
 			</div>`;
 	}
 
@@ -11147,7 +11152,7 @@
 							__('Sites you might follow', 'daymark')
 						)}</h2>
 						<p class="daymark-suggest__note">${esc(
-							__('From people already around your site. Nothing here is ranked.', 'daymark')
+							__('From people who already follow or respond to you.', 'daymark')
 						)}</p>
 						<ul class="daymark-suggest" data-explore-suggest></ul>
 					</section>`
@@ -11995,7 +12000,7 @@
 						)}">${searchAvatar(person.icon, person.label, 'daymark-searchsuggest__figure')}<span class="daymark-searchsuggest__body"><span class="daymark-searchsuggest__title">${esc(
 							person.label
 						)}</span><span class="daymark-searchsuggest__meta">${esc(
-							person.mine ? __('You · see all your Marks', 'daymark') : __('Someone you follow · see all their posts', 'daymark')
+							person.mine ? __('See all your Marks', 'daymark') : __('See all their posts', 'daymark')
 						)}</span></span>${chevron}</button>`
 					);
 				});
@@ -12016,7 +12021,7 @@
 						)}</span><span class="daymark-searchsuggest__meta">${esc(
 							sprintf(
 								/* translators: %d: number of Marks with this tag */
-								_n('Tag · %d Mark', 'Tag · %d Marks', tag.count, 'daymark'),
+								_n('%d Mark', '%d Marks', tag.count, 'daymark'),
 								tag.count
 							)
 						)}</span></span>${chevron}</button>`
@@ -12033,7 +12038,7 @@
 						)}</span><span class="daymark-searchsuggest__meta">${esc(
 							sprintf(
 								/* translators: %d: number of Check In Marks at this place */
-								_n('Place · %d Check In', 'Place · %d Check Ins', place.count, 'daymark'),
+								_n('%d Check In', '%d Check Ins', place.count, 'daymark'),
 								place.count
 							)
 						)}</span></span>${chevron}</button>`
@@ -16323,14 +16328,13 @@
 		return `<span class="daymark-recent__thumbwrap daymark-recent__thumbwrap--media daymark-recent__thumbwrap--checkin">${imgWithFallback(
 			tileUrl,
 			'daymark-recent__thumb',
-			'📍'
+			''
 		)}<span class="daymark-checkin-map__pin" style="left:${tile.pinLeft}%;top:${tile.pinTop}%" aria-hidden="true"></span></span>`;
 	}
 
-	// One card's media slot: a real image — a Mark's own thumbnail, a
-	// subscription post's featured_image_url, or (only when there's no
-	// post image at all) the subscription's own site icon — when there is
-	// one; a type-glyph placeholder panel when there isn't (a video/audio
+	// One card's media slot: a real image — a Mark's own thumbnail or a
+	// subscription post's featured_image_url — when there is one; a
+	// type-glyph placeholder panel when there isn't (a video/audio
 	// Mark very often has neither: Daymark's publisher only ever sets a
 	// featured image for an image/gallery Mark — see attach_media() in
 	// class-publisher.php — so the placeholder keeps the media slot's own
@@ -16450,17 +16454,17 @@
 			item.featured_content && kind === item.featured_content.type && item.featured_content.image
 				? item.featured_content.image
 				: '';
-		const src = featuredImage || item.thumbnail || item.featured_image_url || item.site_icon_url;
+		const src = featuredImage || item.thumbnail || item.featured_image_url;
 		// A manufactured placeholder glyph only earns its keep for a kind
 		// where it stands in for media the reader would otherwise expect —
 		// the media-dominant kinds (image/video/gallery/mixed) plus audio,
 		// which very often has neither a thumbnail nor a featured image (see
 		// the docblock above renderCardMedia()). An article/standard-format
-		// card with no featured image and no cached site icon has nothing
-		// real to show either way, so the slot is dropped entirely rather
-		// than reserving space for an icon that isn't standing in for
-		// anything — the title/excerpt/date get the card's full width
-		// instead, the same treatment note/link already get.
+		// card with no featured image has nothing real to show, so the slot
+		// is dropped entirely — the title/excerpt/date get the card's full
+		// width instead, the same treatment note/link already get. A
+		// followed site's icon never stands in here: it's already beside
+		// the card (renderSiteIcon()).
 		const wantsPlaceholder = isMedia || 'audio' === kind;
 		if (!wantsPlaceholder && !src) {
 			return '';
@@ -16472,12 +16476,9 @@
 				? '<span class="daymark-recent__thumbplay" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>'
 				: '';
 		if (src) {
-			const thumbClass =
-				'daymark-recent__thumb' +
-				(featuredImage || item.thumbnail || item.featured_image_url ? '' : ' daymark-recent__thumb--siteicon');
 			return `<span class="${wrapClass}">${imgWithFallback(
 				src,
-				thumbClass,
+				'daymark-recent__thumb',
 				glyph
 			)}${cardKindBadge(kind)}${playButton}</span>`;
 		}
@@ -16488,8 +16489,7 @@
 	}
 
 	// A card's title, placed by what its media slot holds. Beside a small
-	// thumbnail (an article's featured image, audio artwork, a site-icon
-	// fallback) the title gets its own full-width line above the thumbnail
+	// thumbnail (an article's featured image, audio artwork) the title gets its own full-width line above the thumbnail
 	// row, so it starts at the card's left padding like a thumbnail-less
 	// card's title instead of indented past the thumbnail. A banner kind
 	// (image/gallery/video/mixed, a Checkin map) keeps the title below its
@@ -16559,19 +16559,15 @@
 	// show — so it was dropped as redundant (issue #285) rather than
 	// repeating a site's identity twice on one card.
 	function renderCardMeta(item) {
-		const parts = [];
-		if (item.reading_time_minutes) {
-			parts.push(
-				esc(
+		return item.reading_time_minutes
+			? esc(
 					sprintf(
 						/* translators: %d: reading time in minutes */
 						__('%d min read', 'daymark'),
 						item.reading_time_minutes
 					)
-				)
-			);
-		}
-		return parts.join(' &middot; ');
+			  )
+			: '';
 	}
 
 	// A Mark's weather (a Check In) and camera details (a photo), as a short
@@ -16700,7 +16696,7 @@
 		const isDraft = item.status && 'publish' !== item.status;
 		// The stats/timestamp rows render as a sibling of .daymark-recent__body,
 		// not nested inside it — a kind with a small leading thumbnail (article
-		// with an image, audio, a site-icon fallback) sits that thumbnail
+		// with an image, audio) sits that thumbnail
 		// beside .daymark-recent__item's whole flex row otherwise, which would
 		// indent everything in body — including these two rows — under the
 		// thumbnail's own width, reading as shifted right compared to a
@@ -18816,6 +18812,10 @@
 		destinationRowsMarkup() {
 			const type = state.primaryType;
 			const address = siteAddressLabel();
+			// Your site has no switch, because it can't be turned off. Where
+			// it reaches on its own shows under it while no connector does.
+			const reach = connectors.length ? '' : siteReachNote();
+			const reachMarkup = reach ? `<span class="daymark-dest__via" data-reach-note>${reach}</span>` : '';
 			const siteRow = `
 				<li class="daymark-dest daymark-dest--locked">
 					<span class="daymark-dest__row">
@@ -18827,32 +18827,26 @@
 								<span class="daymark-dest__sitetext">
 									<span class="daymark-dest__name">${esc(config.siteTitle || __('Your site', 'daymark'))}</span>
 									<bdi class="daymark-dest__address">${esc(address)}</bdi>
+									${reachMarkup}
 								</span>
 							</span>`
-									: `<span class="daymark-dest__name">${WHERE_LOCK_ICON} ${esc(__('Your site', 'daymark'))}</span>`
+									: `<span class="daymark-dest__name">${WHERE_LOCK_ICON} ${esc(__('Your site', 'daymark'))}</span>${reachMarkup}`
 							}
-							<span class="daymark-chip daymark-chip--success">${esc(__('Required', 'daymark'))}</span>
 						</span>
-						<span class="daymark-toggle">
-							<input type="checkbox" class="daymark-toggle__input" checked disabled aria-label="${esc(
-								__('Your site (always included)', 'daymark')
-							)}" />
-							<span class="daymark-toggle__track" aria-hidden="true"></span>
-						</span>
+						<span class="daymark-dest__always">${esc(__('Always included', 'daymark'))}</span>
 					</span>
 				</li>`;
 
-			const connectorRows = connectors.length
-				? connectors
-						.map((connector) => {
-							const supported = connectorSupportsType(connector, type);
-							const checked = supported && state.targets.includes(connector.id) ? ' checked' : '';
-							const chip = supported
-								? `<span class="daymark-chip ${
-										connector.connected ? 'daymark-chip--success' : 'daymark-chip--muted'
-								  }">${esc(connector.status_label || __('Mocked · Not connected', 'daymark'))}</span>`
-								: `<span class="daymark-chip daymark-chip--muted">${esc(unsupportedReason(connector))}</span>`;
-							return `
+			const connectorRows = connectors
+				.map((connector) => {
+					const supported = connectorSupportsType(connector, type);
+					const checked = supported && state.targets.includes(connector.id) ? ' checked' : '';
+					const chip = supported
+						? `<span class="daymark-chip ${
+								connector.connected ? 'daymark-chip--success' : 'daymark-chip--muted'
+						  }">${esc(connector.status_label || __('Not connected', 'daymark'))}</span>`
+						: `<span class="daymark-chip daymark-chip--muted">${esc(unsupportedReason(connector))}</span>`;
+					return `
 				<li class="daymark-dest${supported ? '' : ' daymark-dest--unsupported'}">
 					<label class="daymark-dest__row" for="daymark-dest-${esc(connector.id)}">
 						<span class="daymark-dest__info">
@@ -18880,14 +18874,8 @@
 						</span>
 					</label>
 				</li>`;
-						})
-						.join('')
-				: `
-				<li class="daymark-dest daymark-dest--locked">
-					<span class="daymark-dest__row"><span class="daymark-dest__info">
-						<span class="daymark-recent__meta" data-reach-note>${noDestinationsNote()}</span>
-					</span></span>
-				</li>`;
+				})
+				.join('');
 
 			// A publishing plugin shares this Mark through its own flow while
 			// its switch is on. Each starts where the plugin would land on
@@ -18977,14 +18965,6 @@
 			return siteCategories.some((c) => c.id !== config.defaultCategory);
 		},
 
-		categorySubnote() {
-			return sprintf(
-				/* translators: %s: Mark type label (e.g. "Image") */
-				esc(__('Saved as the default for %s Marks — change it any time.', 'daymark')),
-				esc(TYPE_LABELS[state.primaryType] || __('these', 'daymark'))
-			);
-		},
-
 		categoriesFoldMarkup() {
 			if (!this.categoriesShown()) {
 				return '';
@@ -19017,8 +18997,7 @@
 				'categories',
 				__('Categories', 'daymark'),
 				this.categorySummary(),
-				`<p class="daymark-publish-subnote" data-category-subnote>${this.categorySubnote()}</p>
-				<p class="daymark-publish-subnote" data-remembered-note="categories" hidden></p>
+				`<p class="daymark-publish-subnote" data-remembered-note="categories" hidden></p>
 				<ul class="daymark-destlist">${items}</ul>`
 			);
 		},
@@ -19177,10 +19156,6 @@
 			root.querySelectorAll('[data-category]').forEach((input) => {
 				input.checked = state.categories.includes(Number(input.getAttribute('data-category')));
 			});
-			const subnote = root.querySelector('[data-category-subnote]');
-			if (subnote) {
-				subnote.innerHTML = this.categorySubnote();
-			}
 			this.refreshFoldValue('categories');
 			this.refreshRememberedNote('categories');
 			if (DestinationsSheet.isOpen()) {
@@ -19608,11 +19583,6 @@
 			this.el.querySelectorAll('[data-helper]').forEach((input) => {
 				input.checked = state.helpers.includes(input.getAttribute('data-helper'));
 			});
-			// "It also reaches Bluesky" follows the Bluesky switch.
-			const reachNote = this.el.querySelector('[data-reach-note]');
-			if (reachNote) {
-				reachNote.innerHTML = noDestinationsNote();
-			}
 		},
 
 		hide(restoreFocus = true) {
@@ -19931,9 +19901,7 @@
 						<p class="daymark-field__help" id="daymark-media-alt-help">${esc(
 							__("Describe the photo for people who can't see it.", 'daymark')
 						)}</p>
-						<textarea class="daymark-textarea daymark-mediasheet__alttext" id="daymark-media-alt" rows="3" ${owner} placeholder="${esc(
-							__('Describe this image', 'daymark')
-						)}" aria-describedby="daymark-media-alt-help"${
+						<textarea class="daymark-textarea daymark-mediasheet__alttext" id="daymark-media-alt" rows="3" ${owner} aria-describedby="daymark-media-alt-help"${
 							'file' === item.scope && 'loading' === item.ref.altStatus ? ' aria-busy="true"' : ''
 						}>${esc(item.ref.alt || '')}</textarea>
 						${ai}
@@ -19968,7 +19936,7 @@
 			}
 			// Once you edit a suggestion it's yours.
 			if ('done' === entry.altStatus && !entry.altEdited && String(entry.alt || '').trim()) {
-				return __('AI-suggested — edit as needed', 'daymark');
+				return __('Suggested by AI. Edit it as you like.', 'daymark');
 			}
 			return '';
 		},
@@ -20884,40 +20852,33 @@
 		},
 	};
 
-	// The "Where this goes" sheet's note when no destination connector is
-	// installed.
-	// Your site is the destination; this says where a Mark also goes
-	// through an active federation plugin (config.reach), and, for someone
-	// who can set one up, links to the Connectors tab. An entry tied to a
-	// per-Mark toggle (Bluesky through ATmosphere) shows only while that
-	// toggle is on. A config cached before entries named their toggle
+	// Under your site in the "Where this goes" sheet, while no destination
+	// connector is installed: where a Mark also goes through an active
+	// federation plugin (config.reach), or, for someone who can set one up,
+	// a link to the Connectors tab. An entry tied to a per-Mark switch
+	// (Bluesky through ATmosphere) is left out, since it has its own row in
+	// the same sheet. A config cached before entries named their switch
 	// lists plain labels.
-	function noDestinationsNote() {
+	function siteReachNote() {
 		const reach = (Array.isArray(config.reach) ? config.reach : []).map((entry) =>
 			typeof entry === 'string' ? { label: entry, helper: '' } : entry
 		);
-		const reaching = reach.filter(
-			(entry) => entry && entry.label && (!entry.helper || state.helpers.includes(entry.helper))
-		);
-		let text = __('Your site is the destination.', 'daymark');
+		const reaching = reach.filter((entry) => entry && entry.label && !entry.helper);
 		if (reaching.length) {
-			text +=
-				' ' +
+			return esc(
 				sprintf(
-					/* translators: %s: a list such as "your fediverse followers, Bluesky" */
-					__('It also reaches %s.', 'daymark'),
+					/* translators: %s: a list such as "your fediverse followers" */
+					__('Also reaches %s', 'daymark'),
 					reaching.map((entry) => entry.label).join(', ')
-				);
+				)
+			);
 		}
-		let html = esc(text);
 		// Offer to set one up only when nothing could reach further, not
 		// when a toggle is just off for this Mark.
 		if (!reach.length && config.adminConnectorsUrl) {
-			html += ` <a href="${esc(config.adminConnectorsUrl)}">${esc(
-				__('Reach the fediverse and Bluesky', 'daymark')
-			)}</a>`;
+			return `<a href="${esc(config.adminConnectorsUrl)}">${esc(__('Reach the fediverse and Bluesky', 'daymark'))}</a>`;
 		}
-		return html;
+		return '';
 	}
 
 	// --- Screen: Success ---
@@ -21587,7 +21548,9 @@
 			if (when) {
 				parts.push(esc(when));
 			}
-			return parts.length ? `<p class="daymark-note-card__meta">${parts.join(' &middot; ')}</p>` : '';
+			return parts.length
+				? `<p class="daymark-note-card__meta">${parts.map((part) => `<span>${part}</span>`).join(' ')}</p>`
+				: '';
 		},
 
 		renderItem(item) {
@@ -21846,8 +21809,8 @@
 					const label = esc(name(item));
 					return `<li>${
 						url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${label}</a>` : label
-					} <span class="daymark-note-card__meta">${esc(item.source_label || '')}${
-						item.date_gmt ? ' &middot; ' + esc(relativeTime(item.date_gmt)) : ''
+					} <span class="daymark-note-card__meta"><span>${esc(item.source_label || '')}</span>${
+						item.date_gmt ? ` <span>${esc(relativeTime(item.date_gmt))}</span>` : ''
 					}</span></li>`;
 				})
 				.join('');
@@ -22370,7 +22333,7 @@
 						: ''
 				}
 				</div>
-				<div class="daymark-recent__list" data-following-list>
+				<div class="daymark-following__list" data-following-list>
 					${skeletonRows(3, 'site')}
 					<span class="daymark-visually-hidden">${esc(__('Loading', 'daymark'))}</span>
 				</div>
@@ -22462,10 +22425,9 @@
 					)}">${icon}<span class="daymark-recent__body"><span class="daymark-recent__title">${esc(
 						name
 					)}</span></span></button>`;
-					if (!config.canManageSubscriptions) {
-						return open;
-					}
-					return `<div class="daymark-follow__row">${open}${favoriteToggleMarkup(sub.id, name, !!sub.favorite)}</div>`;
+					return `<div class="daymark-follow__row">${open}${
+						config.canManageSubscriptions ? favoriteToggleMarkup(sub.id, name, !!sub.favorite) : ''
+					}</div>`;
 				})
 				.join('');
 		},
@@ -22585,7 +22547,7 @@
 		'error',
 		(event) => {
 			const img = event.target;
-			if (!(img instanceof HTMLImageElement) || !img.dataset.imgFallback) {
+			if (!(img instanceof HTMLImageElement) || undefined === img.dataset.imgFallback) {
 				return;
 			}
 			const span = document.createElement('span');
