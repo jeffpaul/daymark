@@ -4097,7 +4097,7 @@ class Daymark_REST_Controller extends WP_REST_Controller {
 		if ( ! $subscriptions->set_favorite( $id, 'DELETE' !== $request->get_method() ) ) {
 			return new WP_Error(
 				'daymark_subscription_not_found',
-				__( 'Subscription not found.', 'daymark' ),
+				__( 'Followed site not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}
@@ -4924,7 +4924,7 @@ class Daymark_REST_Controller extends WP_REST_Controller {
 		if ( null === $subscription ) {
 			return new WP_Error(
 				'daymark_subscription_not_found',
-				__( 'Subscription not found.', 'daymark' ),
+				__( 'Followed site not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}

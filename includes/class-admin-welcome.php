@@ -153,7 +153,7 @@ class Daymark_Admin_Welcome {
 				<li>
 					<?php
 					printf(
-						/* translators: %s: link to the Subscriptions tab */
+						/* translators: %s: link to the Following tab */
 						esc_html__( '%s you like to read. Their new posts show up in your Daymark Timeline.', 'daymark' ),
 						'<a href="' . esc_url( Daymark_Admin_Subscriptions::tab_url( 'subscriptions' ) ) . '">' . esc_html__( 'Follow a few sites', 'daymark' ) . '</a>'
 					);

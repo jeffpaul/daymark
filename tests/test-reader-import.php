@@ -416,7 +416,7 @@ class Test_Reader_Import extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'You follow 2 sites in the WordPress.com Reader.', $output );
 		$this->assertMatchesRegularExpression( '/name="daymark_reader_entry\[\]"\s+value="0"\s+checked="checked"\s+data-daymark-reader-import-entry/', $output );
 		$this->assertMatchesRegularExpression( '/value="1"\s+checked="checked"\s+disabled=\'disabled\'/', $output, 'An already-subscribed site is shown but cannot be selected again.' );
-		$this->assertStringContainsString( 'already subscribed', $output );
+		$this->assertStringContainsString( 'already following', $output );
 		$this->assertStringNotContainsString( '<b>Site</b>', $output );
 		$this->assertStringContainsString( '<code class="daymark-candidate-url" style="margin-inline-start:24px;">https://site1.example</code>', $output, 'The site address is shown, since there is no feed URL.' );
 		$this->assertStringNotContainsString( 'Only the first', $output );
@@ -467,7 +467,7 @@ class Test_Reader_Import extends WP_UnitTestCase {
 		$_GET['daymark_notice'] = 'reader_imported';
 		$output                 = $this->render_import_export_tab();
 
-		$this->assertStringContainsString( 'Import complete: 1 subscribed, 0 already subscribed, 0 failed.', $output );
+		$this->assertStringContainsString( 'Import complete: 1 followed, 0 already followed, 0 failed.', $output );
 	}
 
 	// -----------------------------------------------------------------

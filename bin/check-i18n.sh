@@ -9,7 +9,11 @@
 #   - the extractor prints any warning, such as a placeholder with no
 #     "translators:" comment, or one string with two different comments;
 #   - any translation call uses a text domain other than `daymark`, or none,
-#     since those strings would never pick up Daymark's translations.
+#     since those strings would never pick up Daymark's translations;
+#   - any string says "subscribe" or "subscription" for following a site.
+#     Daymark's word is "follow" everywhere (see CONTRIBUTING.md's "One
+#     word for following a site"). ALLOWED_SUBSCRIBE below lists the few
+#     strings that mean something else.
 #
 # Needs WP-CLI on PATH (or WP=/path/to/wp). Writes nothing to the repo.
 #
@@ -49,6 +53,21 @@ all_count="$(grep -c '^msgid "' "$TMP/all.pot" || true)"
 if [ "$daymark_count" != "$all_count" ]; then
 	echo "::error::$((all_count - daymark_count)) string(s) use a text domain other than 'daymark' (or none):"
 	diff <(grep '^msgid "' "$TMP/daymark.pot" | sort -u) <(grep '^msgid "' "$TMP/all.pot" | sort -u) | grep '^>' || true
+	status=1
+fi
+
+# Strings that say "subscribe" and don't mean following a site: Jetpack's
+# email subscribers, a browser's push subscription, a block search keyword,
+# and a description that names a `daymark_subscription` row.
+ALLOWED_SUBSCRIBE='subscriber|subscribed to your site|push subscription|daymark_subscription|^msgid "subscribe"$'
+
+# A long string is wrapped onto lines that start with a quote, so those
+# lines are read too. A .pot file's msgstr lines are all empty.
+subscribe_strings="$(grep -E '^(msgid|msgid_plural) "|^"' "$TMP/daymark.pot" | grep -i 'subscri' | grep -Eiv "$ALLOWED_SUBSCRIBE" || true)"
+
+if [ -n "$subscribe_strings" ]; then
+	echo "::error::These strings say \"subscribe\" or \"subscription\". Daymark says \"follow\" (Following, Follow, Unfollow, a followed site, the sites you follow):"
+	echo "$subscribe_strings"
 	status=1
 fi
 

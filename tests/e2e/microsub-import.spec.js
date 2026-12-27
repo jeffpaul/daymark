@@ -72,7 +72,7 @@ test( 'signing in to a Microsub server lists its follows by channel and imports 
 
 	await page.click( '#daymark-microsub-import-submit' );
 
-	await expect( page.getByText( 'Import complete: 2 subscribed, 0 already subscribed, 0 failed.' ) ).toBeVisible();
+	await expect( page.getByText( 'Import complete: 2 followed, 0 already followed, 0 failed.' ) ).toBeVisible();
 
 	// The list is gone once everything chosen has been imported, and the
 	// two friends are now ordinary followed sites.

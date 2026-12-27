@@ -108,7 +108,7 @@
 
 			var message = config && config.i18n && config.i18n.confirmBulkUnsubscribe
 				? config.i18n.confirmBulkUnsubscribe.replace( '%d', String( checked ) )
-				: 'Unsubscribe from ' + checked + ' sites?';
+				: 'Unfollow ' + checked + ' sites?';
 
 			if ( ! window.confirm( message ) ) {
 				event.preventDefault();
