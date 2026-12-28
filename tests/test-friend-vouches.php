@@ -29,11 +29,34 @@ class Test_Friend_Vouches extends WP_UnitTestCase {
 	 */
 	private array $requested = array();
 
+	/**
+	 * The sources registered before a test, put back after it.
+	 *
+	 * @var array<string, Daymark_Subscription_Source>
+	 */
+	private array $sources_before = array();
+
 	public function set_up(): void {
 		parent::set_up();
 
 		Daymark_Subscriptions::install();
 		Daymark_Subscription_Html_Cache::reset();
+
+		// The registry is one object for the whole run, and other test
+		// files leave stub sources in it that "find a feed" at any
+		// address. Only the built-in sources may answer here.
+		$sources              = new ReflectionProperty( Daymark_Subscription_Source_Registry::class, 'sources' );
+		$this->sources_before = $sources->getValue( Daymark_Subscription_Source_Registry::instance() );
+
+		$sources->setValue(
+			Daymark_Subscription_Source_Registry::instance(),
+			array_filter(
+				$this->sources_before,
+				static function ( $source ): bool {
+					return 0 === strpos( get_class( $source ), 'Daymark_Subscription_Source_' );
+				}
+			)
+		);
 
 		$this->http_responses = array();
 		$this->requested      = array();
@@ -46,6 +69,9 @@ class Test_Friend_Vouches extends WP_UnitTestCase {
 		remove_filter( 'pre_http_request', array( $this, 'intercept_http_request' ), 10 );
 		remove_action( 'wp_feed_options', array( $this, 'disable_feed_cache' ), 10 );
 		Daymark_Subscription_Html_Cache::reset();
+
+		$sources = new ReflectionProperty( Daymark_Subscription_Source_Registry::class, 'sources' );
+		$sources->setValue( Daymark_Subscription_Source_Registry::instance(), $this->sources_before );
 
 		parent::tear_down();
 	}
@@ -689,7 +715,6 @@ class Test_Friend_Vouches extends WP_UnitTestCase {
 		$this->mock_response( 'https://news.example/feed/', $this->rss( 'https://news.example/', 10, 1 ), 'application/rss+xml; charset=UTF-8' );
 
 		$everything = new ReflectionMethod( 'Daymark_Friend_Vouches', 'run_everything' );
-		$everything->setAccessible( true );
 		$everything->invoke( null );
 
 		$shown = Daymark_Friend_Vouches::suggestions();
