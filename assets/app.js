@@ -19975,8 +19975,70 @@
 							${tab('shape', _x('Shape', 'switch in the photo sheet: show crop and rotate', 'daymark'))}
 						</div>
 						${this.looksMarkup(found, 'filter' !== this.tab)}
+						<button type="button" class="daymark-btn daymark-btn--text daymark-mediasheet__lookall" data-edit-look-all hidden></button>
 						${this.shapeMarkup(found, 'shape' !== this.tab)}
 					</div>`;
+		},
+
+		// The other photos on the Mark that can take a filter and don't
+		// have this photo's: who "Use … on every photo" is for. A video or
+		// a sound file is never one of them.
+		photosWithAnotherLook() {
+			const found = CreateScreen.findMedia(this.key);
+			if (!found || !CreateScreen.canFilterPhoto(found.item)) {
+				return [];
+			}
+			const look = mediaEditOf(found.item.ref).look;
+			return CreateScreen.mediaItems().filter(
+				(item) =>
+					item.key !== this.key && CreateScreen.canFilterPhoto(item) && mediaEditOf(item.ref).look !== look
+			);
+		},
+
+		// "Use Warm on every photo", under the filter row: shown while
+		// another photo has a different filter, and named for this photo's.
+		syncLookAll() {
+			const button = this.el && this.el.querySelector('[data-edit-look-all]');
+			const found = CreateScreen.findMedia(this.key);
+			if (!button || !found) {
+				return;
+			}
+			button.textContent = sprintf(
+				/* translators: %s: the name of a photo filter, such as "Warm" or "Black and white" */
+				__('Use %s on every photo', 'daymark'),
+				lookName(mediaEditOf(found.item.ref).look)
+			);
+			button.hidden = 'filter' !== this.tab || !this.photosWithAnotherLook().length;
+		},
+
+		// A tap on it: every other photo takes this photo's filter.
+		useLookOnAll() {
+			const found = CreateScreen.findMedia(this.key);
+			const others = this.photosWithAnotherLook();
+			if (!found || !others.length) {
+				return;
+			}
+			const look = mediaEditOf(found.item.ref).look;
+			others.forEach((item) => {
+				item.ref.edit = Object.assign(mediaEditOf(item.ref), { look });
+				CreateScreen.patchTile(item.key);
+			});
+			scheduleAutosave();
+			// The button goes away, so focus moves to the filter it spoke of.
+			const pressed = this.el.querySelector('[data-edit-look][aria-pressed="true"]');
+			if (pressed) {
+				pressed.focus();
+			}
+			this.syncLookAll();
+			this.say(
+				'original' === look
+					? __('Filter removed from every photo.', 'daymark')
+					: sprintf(
+							/* translators: %s: the name of a photo filter, such as "Warm" or "Black and white" */
+							__('%s is on every photo.', 'daymark'),
+							lookName(look)
+					  )
+			);
 		},
 
 		// The filter row: each look as a small copy of this photo wearing
@@ -20040,6 +20102,7 @@
 			if (!controls) {
 				return;
 			}
+			this.syncLookAll();
 			controls.addEventListener('click', (event) => {
 				const tab = event.target.closest('[data-edit-tab]');
 				if (tab) {
@@ -20049,6 +20112,10 @@
 				const look = event.target.closest('[data-edit-look]');
 				if (look) {
 					this.pickLook(look.getAttribute('data-edit-look'));
+					return;
+				}
+				if (event.target.closest('[data-edit-look-all]')) {
+					this.useLookOnAll();
 					return;
 				}
 				const shape = event.target.closest('[data-edit-shape]');
@@ -20083,6 +20150,7 @@
 			if (shapes) {
 				shapes.hidden = 'shape' !== this.tab;
 			}
+			this.syncLookAll();
 		},
 
 		// A tap on a filter tile: the photo takes that look, or loses the
@@ -20130,6 +20198,7 @@
 				}
 			});
 			this.syncPreview();
+			this.syncLookAll();
 			CreateScreen.patchTile(this.key);
 			scheduleAutosave();
 		},

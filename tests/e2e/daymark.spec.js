@@ -2991,6 +2991,51 @@ test('photo sheet: a filter changes the saved photo, and Original puts it back',
 	expect(restored.media[0].edit).toBeUndefined();
 });
 
+// A Mark with several photos: after a pick, one tap gives every photo
+// the same filter. A video on the Mark is left alone.
+test('photo sheet: one tap puts a filter on every photo, and skips a video', async ({ page }) => {
+	const caption = `E2E filter every photo ${RUN_ID}`;
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', [
+		'tests/e2e/fixtures/test-image.png',
+		'tests/e2e/fixtures/test-image-2.png',
+		'tests/e2e/fixtures/test-video.mp4',
+	]);
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 30000 }).toBe(3);
+
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
+	await page.locator('[data-edit-look="vivid"]').click();
+	const all = page.locator('[data-edit-look-all]');
+	await expect(all).toHaveText('Use Vivid on every photo');
+	const request = page.waitForRequest(
+		(r) => /\/marks\/\d+$/.test(new URL(r.url()).pathname) && (r.postData() || '').includes('media_edits')
+	);
+	await all.click();
+	await expect(all).toBeHidden();
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Vivid is on every photo.');
+	await expect(page.locator('.daymark-strip__thumb[style*="daymark-look-vivid"]')).toHaveCount(2);
+	const edits = JSON.parse(/name="media_edits"\r\n\r\n([^\r]+)/.exec((await request).postData())[1]);
+	expect(Object.values(edits).map((edit) => edit.look)).toEqual(['vivid', 'vivid']);
+
+	// Original for one photo brings the offer back, to take it off them all.
+	await page.locator('[data-edit-look="original"]').click();
+	await expect(all).toHaveText('Use Original on every photo');
+	await all.click();
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Filter removed from every photo.');
+	await expect(page.locator('.daymark-strip__thumb[style*="daymark-look"]')).toHaveCount(0);
+
+	// The video's own sheet has no filters.
+	await page.locator('[data-sheet-done]').click();
+	await openMediaSheet(page, 2);
+	await expect(page.locator('[data-sheet-looks]')).toHaveCount(0);
+	await expect(page.locator('[data-edit-look-all]')).toHaveCount(0);
+});
+
 // Where the site's image library can't make filters, the sheet is as it
 // was before them: the shape row, with no switch.
 test('photo sheet: a site that cannot make filters shows the shape row alone', async ({ page }) => {
@@ -3032,6 +3077,9 @@ test('photo sheet: a long filter name is cut, not wrapped', async ({ page }) => 
 	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
 	await openMediaSheet(page);
 	const look = page.locator('[data-edit-look="vivid"]');
+	// With one photo on the Mark there is no "every photo" to offer.
+	await look.click();
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
 	const height = (await look.boundingBox()).height;
 	await look.locator('span').evaluate((el) => {
 		el.textContent = 'Außergewöhnlich lebendig';

@@ -3974,6 +3974,13 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	outline-offset: 1px;
 }
 
+/* "Use Warm on every photo", under the filter row. */
+.daymark-mediasheet__lookall {
+	align-self: center;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
 .daymark-mediasheet__look:focus-visible {
 	outline: 2px solid var(--daymark-accent);
 	outline-offset: 2px;
