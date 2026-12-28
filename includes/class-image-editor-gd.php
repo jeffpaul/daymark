@@ -18,20 +18,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Daymark_Image_Editor_GD extends WP_Image_Editor_GD {
 
 	/**
-	 * How many settings each step takes.
-	 *
-	 * @var array<string, int>
-	 */
-	const STEP_SETTINGS = array(
-		'gray'     => 1,
-		'vivid'    => 2,
-		'tint'     => 3,
-		'contrast' => 1,
-		'offset'   => 3,
-		'gamma'    => 1,
-	);
-
-	/**
 	 * Whether this server's GD can run a recipe.
 	 *
 	 * @param array $args What the editor is wanted for.
@@ -56,7 +42,7 @@ class Daymark_Image_Editor_GD extends WP_Image_Editor_GD {
 	 * @return true|WP_Error
 	 */
 	public function daymark_look( array $steps ) {
-		if ( ! $this->image || ! self::steps_are_known( $steps ) ) {
+		if ( ! $this->image || ! Daymark_Image_Looks::steps_are_known( $steps ) ) {
 			return new WP_Error( 'daymark_look_failed', __( 'The filter could not be added to this photo.', 'daymark' ) );
 		}
 
@@ -89,32 +75,6 @@ class Daymark_Image_Editor_GD extends WP_Image_Editor_GD {
 		imagesavealpha( $work, true );
 
 		$this->image = $work;
-
-		return true;
-	}
-
-	/**
-	 * Whether every step is one this class can run, with the settings it needs.
-	 *
-	 * @param array $steps A recipe.
-	 * @return bool
-	 */
-	private static function steps_are_known( array $steps ): bool {
-		foreach ( $steps as $step ) {
-			if ( ! is_array( $step ) || ! isset( $step[0], self::STEP_SETTINGS[ $step[0] ] ) ) {
-				return false;
-			}
-
-			$settings = array_slice( $step, 1 );
-
-			if ( count( $settings ) !== self::STEP_SETTINGS[ $step[0] ] || array_filter( $settings, 'is_numeric' ) !== $settings ) {
-				return false;
-			}
-
-			if ( 'gamma' === $step[0] && $step[1] <= 0 ) {
-				return false;
-			}
-		}
 
 		return true;
 	}
@@ -159,7 +119,7 @@ class Daymark_Image_Editor_GD extends WP_Image_Editor_GD {
 	 * Run a recipe on a solid image.
 	 *
 	 * @param GdImage $image  The image to change.
-	 * @param array   $steps  A recipe already checked by steps_are_known().
+	 * @param array   $steps  A recipe already checked by Daymark_Image_Looks::steps_are_known().
 	 * @param int     $width  Image width.
 	 * @param int     $height Image height.
 	 * @return bool False when GD refused a step.

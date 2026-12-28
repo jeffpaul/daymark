@@ -83,6 +83,20 @@ class Daymark_Image_Looks {
 	);
 
 	/**
+	 * How many settings each step takes.
+	 *
+	 * @var array<string, int>
+	 */
+	const STEP_SETTINGS = array(
+		'gray'     => 1,
+		'vivid'    => 2,
+		'tint'     => 3,
+		'contrast' => 1,
+		'offset'   => 3,
+		'gamma'    => 1,
+	);
+
+	/**
 	 * The weights GD's grayscale gives red, green and blue.
 	 *
 	 * @var float[]
@@ -107,6 +121,34 @@ class Daymark_Image_Looks {
 	 */
 	public static function steps( string $look ): array {
 		return self::RECIPES[ $look ] ?? array();
+	}
+
+	/**
+	 * Whether every step is one a recipe may hold, with the settings it needs.
+	 *
+	 * Both image editors check a recipe with this before they touch a photo.
+	 *
+	 * @param array $steps A recipe.
+	 * @return bool
+	 */
+	public static function steps_are_known( array $steps ): bool {
+		foreach ( $steps as $step ) {
+			if ( ! is_array( $step ) || ! isset( $step[0], self::STEP_SETTINGS[ $step[0] ] ) ) {
+				return false;
+			}
+
+			$settings = array_slice( $step, 1 );
+
+			if ( count( $settings ) !== self::STEP_SETTINGS[ $step[0] ] || array_filter( $settings, 'is_numeric' ) !== $settings ) {
+				return false;
+			}
+
+			if ( 'gamma' === $step[0] && $step[1] <= 0 ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	/**

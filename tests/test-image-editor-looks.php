@@ -9,10 +9,12 @@
 
 require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
 require_once ABSPATH . WPINC . '/class-wp-image-editor-gd.php';
+require_once ABSPATH . WPINC . '/class-wp-image-editor-imagick.php';
 require_once dirname( __DIR__ ) . '/includes/class-image-editor-gd.php';
+require_once dirname( __DIR__ ) . '/includes/class-image-editor-imagick.php';
 
 /**
- * Daymark_Image_Editor_GD.
+ * Daymark_Image_Editor_GD and Daymark_Image_Editor_Imagick.
  */
 class Test_Image_Editor_Looks extends WP_UnitTestCase {
 
@@ -225,5 +227,128 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 
 	public function test_gd_can_make_looks_here(): void {
 		$this->assertTrue( Daymark_Image_Editor_GD::test() );
+	}
+
+	/**
+	 * The Imagick tests need Imagick; a server without it never loads that editor.
+	 */
+	private function need_imagick(): void {
+		if ( ! extension_loaded( 'imagick' ) ) {
+			$this->markTestSkipped( 'Imagick is not loaded.' );
+		}
+	}
+
+	/**
+	 * @dataProvider looks
+	 *
+	 * @param string $look     Look id.
+	 * @param array  $expected What each of INPUT's colours becomes.
+	 */
+	public function test_imagick_makes_each_look( string $look, array $expected ): void {
+		$this->need_imagick();
+
+		$editor = new Daymark_Image_Editor_Imagick( $this->strip_png( self::INPUT ) );
+		$this->assertTrue( $editor->load() );
+		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( $look ) ) );
+		$saved = $editor->save( $this->temp_png() );
+
+		foreach ( $this->pixels( $saved['path'] ) as $i => $pixel ) {
+			$this->assertEqualsWithDelta( $expected[ $i ], array_slice( $pixel, 0, 3 ), 4, "$look block $i" );
+		}
+	}
+
+	public function test_imagick_keeps_transparency(): void {
+		$this->need_imagick();
+
+		$editor = new Daymark_Image_Editor_Imagick( $this->strip_png( self::INPUT, array( 0, 127, 64, 0 ) ) );
+		$editor->load();
+		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'bright' ) ) );
+		$saved  = $editor->save( $this->temp_png() );
+		$pixels = $this->pixels( $saved['path'] );
+
+		// Bright has a gamma curve and a matrix, so both kinds of step leave the alpha alone.
+		$this->assertEqualsWithDelta( array( 0, 127, 64, 0 ), array_column( $pixels, 3 ), 1 );
+		$this->assertEqualsWithDelta( array( 215, 141, 55 ), array_slice( $pixels[0], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 252, 252, 252 ), array_slice( $pixels[2], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 46, 113, 217 ), array_slice( $pixels[3], 0, 3 ), 4 );
+	}
+
+	public function test_imagick_tints_a_grayscale_photo(): void {
+		$this->need_imagick();
+
+		// A one-channel JPEG of mid gray.
+		$path          = wp_tempnam( 'daymark-look-' ) . '.jpg';
+		$this->files[] = $path;
+		$gray          = new Imagick();
+		$gray->newImage( 8, 8, new ImagickPixel( 'rgb(128,128,128)' ) );
+		$gray->setImageType( Imagick::IMGTYPE_GRAYSCALE );
+		$gray->setImageFormat( 'jpeg' );
+		$gray->writeImage( $path );
+
+		$editor = new Daymark_Image_Editor_Imagick( $path );
+		$editor->load();
+		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'warm' ) ) );
+		$pixel = $this->pixels( $editor->save( $this->temp_png() )['path'] )[0];
+
+		$this->assertGreaterThan( $pixel[2] + 10, $pixel[0] ); // Red above blue: it is tinted.
+	}
+
+	public function test_imagick_gives_a_print_colour_photo_the_look(): void {
+		$this->need_imagick();
+
+		// A CMYK JPEG of the orange: its channels are inks, not red, green and blue.
+		$path          = wp_tempnam( 'daymark-look-' ) . '.jpg';
+		$this->files[] = $path;
+		$cmyk          = new Imagick();
+		$cmyk->newImage( 8, 8, new ImagickPixel( 'rgb(200,120,40)' ) );
+		$cmyk->transformImageColorspace( Imagick::COLORSPACE_CMYK );
+		$cmyk->setImageFormat( 'jpeg' );
+		$cmyk->setImageCompressionQuality( 100 );
+		$cmyk->writeImage( $path );
+
+		$editor = new Daymark_Image_Editor_Imagick( $path );
+		$editor->load();
+		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'mono' ) ) );
+		$pixel = $this->pixels( $editor->save( $this->temp_png() )['path'] )[0];
+
+		$this->assertEqualsWithDelta( array( 135, 135, 135 ), array_slice( $pixel, 0, 3 ), 4 );
+	}
+
+	public function test_imagick_tints_a_palette_photo(): void {
+		$this->need_imagick();
+
+		$editor = new Daymark_Image_Editor_Imagick( $this->palette_png( 128 ) );
+		$editor->load();
+		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'warm' ) ) );
+		$pixel = $this->pixels( $editor->save( $this->temp_png() )['path'] )[0];
+
+		$this->assertGreaterThan( $pixel[2] + 10, $pixel[0] );
+	}
+
+	public function test_imagick_refuses_a_step_it_does_not_know(): void {
+		$this->need_imagick();
+
+		$editor = new Daymark_Image_Editor_Imagick( $this->strip_png( self::INPUT ) );
+		$editor->load();
+
+		$refused = $editor->daymark_look( array( array( 'gray', 100 ), array( 'blur', 3 ) ) );
+		$this->assertWPError( $refused );
+		$this->assertSame( 'daymark_look_failed', $refused->get_error_code() );
+		$this->assertSame( array( 200, 120, 40 ), array_slice( $this->pixels( $editor->save( $this->temp_png() )['path'] )[0], 0, 3 ) );
+	}
+
+	public function test_imagick_can_make_looks_here(): void {
+		$this->need_imagick();
+
+		$this->assertTrue( Daymark_Image_Editor_Imagick::test() );
+	}
+
+	public function test_a_recipe_is_checked_before_it_is_run(): void {
+		$this->assertTrue( Daymark_Image_Looks::steps_are_known( Daymark_Image_Looks::steps( 'bold' ) ) );
+		$this->assertTrue( Daymark_Image_Looks::steps_are_known( array() ) );
+		$this->assertFalse( Daymark_Image_Looks::steps_are_known( array( array( 'blur', 3 ) ) ) );
+		$this->assertFalse( Daymark_Image_Looks::steps_are_known( array( array( 'tint', 255, 240 ) ) ) );
+		$this->assertFalse( Daymark_Image_Looks::steps_are_known( array( array( 'gamma', 0 ) ) ) );
+		$this->assertFalse( Daymark_Image_Looks::steps_are_known( array( 'gray' ) ) );
 	}
 }
