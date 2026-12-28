@@ -1664,12 +1664,12 @@ test('note Mark publishes to your site and is findable via Search', async ({ pag
 	await expect(where.locator('[data-where-target]')).toHaveCount(0);
 	await openWhere(page);
 	const sheet = page.locator('.daymark-sheet:not([hidden])');
-	// The sheet's first row is the site by name and address, still Required.
+	// The sheet's first row is the site by name and address, with no switch.
 	const siteRow = sheet.locator('.daymark-dest--locked').first();
 	await expect(siteRow.locator('.daymark-dest__name')).toBeVisible();
 	await expect(siteRow.locator('.daymark-dest__address')).toHaveText(siteAddress);
-	await expect(siteRow.locator('.daymark-chip', { hasText: 'Required' })).toBeVisible();
-	await expect(siteRow.getByRole('checkbox', { name: 'Your site (always included)' })).toBeDisabled();
+	await expect(siteRow).toContainText('Always included');
+	await expect(siteRow.getByRole('checkbox')).toHaveCount(0);
 	await sheet.locator('[data-sheet-done]').click();
 	await expect(where.locator('[data-where-open]')).toBeFocused();
 
@@ -4187,7 +4187,7 @@ test('search: a tag or place typed in the box is offered as a shortcut', async (
 	await expect(list.getByText(tagged).first()).toBeVisible();
 	const tagRow = suggest.locator('[data-suggest="tag"]');
 	await expect(tagRow).toContainText(`#${tag}`);
-	await expect(tagRow).toContainText('Tag · 1 Mark');
+	await expect(tagRow).toContainText('1 Mark');
 
 	// The shortcut narrows to the tag and clears the words.
 	await tagRow.click();
@@ -4205,7 +4205,7 @@ test('search: a tag or place typed in the box is offered as a shortcut', async (
 	await input.fill(place);
 	const placeRow = suggest.locator('[data-suggest="place"]');
 	await expect(placeRow).toContainText(place);
-	await expect(placeRow).toContainText('Place · 1 Check In');
+	await expect(placeRow).toContainText('1 Check In');
 	await placeRow.click();
 	await expect(banner).toContainText(`Showing Check Ins at ${place}.`);
 	await expect(page.locator('[data-search-count]')).toHaveText('1 result');
@@ -7056,11 +7056,11 @@ test('controllable helper: per-Mark toggle appears and is sent on publish', asyn
 });
 
 // A helper whose plugin shares every post on its own (ATmosphere) starts
-// on, reads as a destination, and the "It also reaches …" note follows its
-// toggle. The fixture's network helper is opted in by cookie; the reach
-// entry tied to it is set here, since only ATmosphere adds one server-side
-// (covered by PHPUnit).
-test('controllable helper: a default-on helper starts on and the reach note follows it', async ({ page }) => {
+// on and reads as a destination, so your site's own "Also reaches …" line
+// doesn't name it a second time. The fixture's network helper is opted in
+// by cookie; the reach entries are set here, since only ActivityPub and
+// ATmosphere add them server-side (covered by PHPUnit).
+test('controllable helper: a default-on helper starts on and is listed once', async ({ page }) => {
 	await page.addInitScript(() => {
 		let stored;
 		Object.defineProperty(window, 'daymarkApp', {
@@ -7070,7 +7070,10 @@ test('controllable helper: a default-on helper starts on and the reach note foll
 				if (value && typeof value === 'object') {
 					value.interactionHintsSeen = ['launcher', 'checkin', 'microphone'];
 					value.timelinePosition = null;
-					value.reach = [{ label: 'E2E Network', helper: 'daymark-e2e-network' }];
+					value.reach = [
+						{ label: 'your fediverse followers', helper: '' },
+						{ label: 'E2E Network', helper: 'daymark-e2e-network' },
+					];
 				}
 				stored = value;
 			},
@@ -7102,20 +7105,18 @@ test('controllable helper: a default-on helper starts on and the reach note foll
 	await expect(toggle).toHaveAccessibleName('Share to E2E Network via E2E Plugin');
 	await expect(toggle).toHaveAccessibleDescription('@e2e@example.social');
 	const note = page.locator('[data-reach-note]');
-	await expect(note).toContainText('It also reaches E2E Network.');
+	await expect(note).toHaveText('Also reaches your fediverse followers');
 
 	await toggle.click({ force: true });
 	await expect(toggle).not.toBeChecked();
-	await expect(note).not.toContainText('E2E Network');
 
-	// The chip follows the sheet's switch, and turning it back on from the
-	// row brings the note back.
+	// The chip follows the sheet's switch, and the switch follows the chip.
 	await page.locator('[data-sheet-done]').click();
 	await expect(chip).toHaveAttribute('aria-pressed', 'false');
 	await chip.click();
 	await expect(chip).toHaveAttribute('aria-pressed', 'true');
 	await openWhere(page);
-	await expect(note).toContainText('It also reaches E2E Network.');
+	await expect(toggle).toBeChecked();
 	await page.keyboard.press('Escape');
 
 	// The last save of this Mark (an autosave may have created it first,
