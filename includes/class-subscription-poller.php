@@ -116,7 +116,7 @@ class Daymark_Subscription_Poller {
 
 		$schedules[ self::CRON_SCHEDULE_KEY ] = array(
 			'interval' => max( MINUTE_IN_SECONDS, $interval ),
-			'display'  => __( 'Daymark Subscription Poll Interval', 'daymark' ),
+			'display'  => __( 'Daymark Followed Sites Check Interval', 'daymark' ),
 		);
 
 		return $schedules;
@@ -269,7 +269,7 @@ class Daymark_Subscription_Poller {
 		if ( null === $subscription ) {
 			return new WP_Error(
 				'daymark_subscription_not_found',
-				__( 'Subscription not found.', 'daymark' ),
+				__( 'Followed site not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}
@@ -278,7 +278,7 @@ class Daymark_Subscription_Poller {
 		$source   = $registry->get_source( sanitize_key( (string) ( $subscription['source_type'] ?? '' ) ) );
 
 		if ( ! $source instanceof Daymark_Subscription_Source ) {
-			$error_message = __( 'This subscription\'s source type is no longer available.', 'daymark' );
+			$error_message = __( 'The way Daymark follows this site is no longer available.', 'daymark' );
 
 			$this->record_failed_check( $subscription_id, $error_message );
 
@@ -315,7 +315,7 @@ class Daymark_Subscription_Poller {
 
 			return new WP_Error(
 				'daymark_subscription_fetch_failed',
-				__( 'This subscription\'s feed could not be reached or parsed.', 'daymark' ),
+				__( 'This site\'s feed could not be reached or parsed.', 'daymark' ),
 				array( 'status' => 502 )
 			);
 		}
@@ -424,7 +424,7 @@ class Daymark_Subscription_Poller {
 
 		return new WP_Error(
 			'daymark_subscription_fetch_failed',
-			__( 'This subscription\'s feed could not be reached or parsed.', 'daymark' ),
+			__( 'This site\'s feed could not be reached or parsed.', 'daymark' ),
 			array( 'status' => 502 )
 		);
 	}
@@ -770,7 +770,7 @@ class Daymark_Subscription_Poller {
 		if ( ! $post instanceof WP_Post || Daymark_Subscription_Post_Type::POST_TYPE !== $post->post_type ) {
 			return new WP_Error(
 				'daymark_subscription_post_not_found',
-				__( 'Subscription post not found.', 'daymark' ),
+				__( 'Followed post not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}
@@ -1224,7 +1224,7 @@ class Daymark_Subscription_Poller {
 		if ( null === $subscription ) {
 			return new WP_Error(
 				'daymark_subscription_not_found',
-				__( 'Subscription not found.', 'daymark' ),
+				__( 'Followed site not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}
@@ -1234,7 +1234,7 @@ class Daymark_Subscription_Poller {
 		if ( $wait > 0 ) {
 			return new WP_Error(
 				'daymark_subscription_refresh_too_recent',
-				__( 'This subscription was refreshed recently. Please try again later.', 'daymark' ),
+				__( 'This site was refreshed recently. Please try again later.', 'daymark' ),
 				array(
 					'status'      => 429,
 					'retry_after' => $wait,

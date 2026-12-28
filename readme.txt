@@ -12,7 +12,7 @@ Your own social app: follow your friends in one calm, chronological feed, and po
 
 == Description ==
 
-Daymark is your own social app, built on your WordPress site. Follow the people you care about by subscribing to their blogs and websites. Their new posts arrive in one simple timeline, newest first, with no algorithm and no ads, and you can like, comment on, reblog, bookmark, or share any of them without leaving the app. It works like a feed reader that follows sites the way a social app follows friends, so keeping up with the people you care about can be a daily habit that doesn't need a social network.
+Daymark is your own social app, built on your WordPress site. Follow the blogs and websites of the people you care about. Their new posts arrive in one simple timeline, newest first, with no algorithm and no ads, and you can like, comment on, reblog, bookmark, or share any of them without leaving the app. It works like a feed reader that follows sites the way a social app follows friends, so keeping up with the people you care about can be a daily habit that doesn't need a social network.
 
 When you have something to share, post a photo, video, voice note, check-in, or quick thought in seconds, as easily as you would in a social app. It lives on your own site first, under your own name, then goes out to the social networks you've connected, and replies and likes from there come back to your site. The IndieWeb calls this POSSE: Publish on your Own Site, Syndicate Elsewhere. Friends can reach you however suits them: on your site, from their own Daymark, or on the network where they saw your post.
 
@@ -67,7 +67,7 @@ Requests your site makes carry your site's address in the User-Agent (`Daymark/<
 
 **Bridgy Fed (only if you've marked your site as bridged).** If you've marked your site as bridged with Bridgy Fed (Settings -> Daymark -> Connectors), a like or reblog of a fediverse or Bluesky post goes to fed.brid.gy as a Webmention with your like's own address. Bridgy Fed then reads that page and delivers the like. See https://fed.brid.gy/docs for its terms and privacy policy.
 
-**WordPress.com (only with Jetpack connected).** If you have linked a WordPress.com account through Jetpack, likes and comments on WordPress.com sites go through WordPress.com using that connection (the post and your comment text), and Daymark reads the likes your own posts have received there. Settings -> Daymark -> Import/Export can also import the sites you follow in the WordPress.com Reader: your site asks WordPress.com for your follow list, using your linked account, only when you click "Load my Reader follows". Nothing is sent back to WordPress.com, and the sites you then import are fetched like any other subscription. If the Jetpack plugin is connected, your site also asks WordPress.com once an hour for your newest subscribers (their names and when they subscribed), so it can tell you about new ones. See the [WordPress.com Terms of Service](https://wordpress.com/tos/) and the [Automattic Privacy Policy](https://automattic.com/privacy/).
+**WordPress.com (only with Jetpack connected).** If you have linked a WordPress.com account through Jetpack, likes and comments on WordPress.com sites go through WordPress.com using that connection (the post and your comment text), and Daymark reads the likes your own posts have received there. Settings -> Daymark -> Import/Export can also import the sites you follow in the WordPress.com Reader: your site asks WordPress.com for your follow list, using your linked account, only when you click "Load my Reader follows". Nothing is sent back to WordPress.com, and the sites you then import are fetched like any other site you follow. If the Jetpack plugin is connected, your site also asks WordPress.com once an hour for your newest subscribers (their names and when they subscribed), so it can tell you about new ones. See the [WordPress.com Terms of Service](https://wordpress.com/tos/) and the [Automattic Privacy Policy](https://automattic.com/privacy/).
 
 **OpenStreetMap Nominatim (Check In place names).** When you compose a Check In, your site asks Nominatim for a place name: it sends your captured coordinates to name where you are, and whatever you type into the Place field to search for a place. A search also sends the area you're in, rounded to about 10 km, so places near you come first. The request comes from your site's server, and its User-Agent identifies your site, as Nominatim's policy requires. Nothing is sent if you don't allow location access and don't use the Place search. See the [Nominatim usage policy](https://operations.osmfoundation.org/policies/nominatim/) and the [OpenStreetMap Foundation privacy policy](https://osmfoundation.org/wiki/Privacy_Policy).
 
@@ -90,7 +90,7 @@ Daymark's code and its full design history are public on [GitHub](https://github
 3. Visit `https://yoursite.example/daymark` on your phone while logged in.
 4. Optional: add it to your home screen (iPhone: your browser's Share menu → Add to Home Screen; Android Chrome: menu → Add to Home Screen / Install App). Standalone app display requires HTTPS.
 
-To like a subscribed post, the other site must accept Webmentions (every Daymark site does), or you need the ActivityPub plugin or Jetpack with your WordPress.com account linked. See "Why don't I see a Like icon on subscribed posts?" below.
+To like a followed post, the other site must accept Webmentions (every Daymark site does), or you need the ActivityPub plugin or Jetpack with your WordPress.com account linked. See "Why don't I see a Like icon on followed posts?" below.
 
 Activation creates no public pages of its own. Timeline, Explore (with search), Notifications, and Me all live inside the authenticated `/daymark` app shell.
 
@@ -116,16 +116,16 @@ Commenting on a post from a site you follow works the other way round: tap Comme
 
 To read the conversation on a post you follow, open it and tap Show replies. Daymark loads the replies from the post's own site, a WordPress site or a Mastodon-style server, and marks the comment you sent. After you comment on a WordPress site through Daymark, Daymark keeps checking it for 30 days and tells you in Notifications when someone replies to your comment. With push notifications on, you also get a push; the Me screen's "Comments on your Marks and replies to your comments" switch controls it. Comments sent through WordPress.com aren't checked yet.
 
-= Why don't I see a Like icon on subscribed posts? =
+= Why don't I see a Like icon on followed posts? =
 
-Liking a subscribed post needs a way to actually tell the original site. Daymark only shows the Like icon when one of these is set up:
+Liking a followed post needs a way to actually tell the original site. Daymark only shows the Like icon when one of these is set up:
 
-* The subscribed site accepts Webmentions. Every Daymark site does, and so does any site running the [Webmention plugin](https://wordpress.org/plugins/webmention/).
-* [Jetpack](https://wordpress.org/plugins/jetpack/) is active and you've linked your own WordPress.com account (Jetpack -> My Connection). This covers subscribed sites hosted on WordPress.com or connected to Jetpack.
-* The [ActivityPub plugin](https://wordpress.org/plugins/activitypub/) (8.1.0 or later) is active, your own user is enabled as an ActivityPub author, and the subscribed post is a fediverse post (Mastodon, or a site running ActivityPub). Daymark sends it a real ActivityPub Like; reblogging it also sends a boost.
-* Your site is bridged with [Bridgy Fed](https://fed.brid.gy/) (check "This site is bridged with Bridgy Fed" on Settings -> Daymark -> Connectors), and the subscribed post is a fediverse or Bluesky post that doesn't accept Webmentions. The Like or Reblog goes through Bridgy Fed.
+* The followed site accepts Webmentions. Every Daymark site does, and so does any site running the [Webmention plugin](https://wordpress.org/plugins/webmention/).
+* [Jetpack](https://wordpress.org/plugins/jetpack/) is active and you've linked your own WordPress.com account (Jetpack -> My Connection). This covers followed sites hosted on WordPress.com or connected to Jetpack.
+* The [ActivityPub plugin](https://wordpress.org/plugins/activitypub/) (8.1.0 or later) is active, your own user is enabled as an ActivityPub author, and the followed post is a fediverse post (Mastodon, or a site running ActivityPub). Daymark sends it a real ActivityPub Like; reblogging it also sends a boost.
+* Your site is bridged with [Bridgy Fed](https://fed.brid.gy/) (check "This site is bridged with Bridgy Fed" on Settings -> Daymark -> Connectors), and the followed post is a fediverse or Bluesky post that doesn't accept Webmentions. The Like or Reblog goes through Bridgy Fed.
 
-Without any of these, subscribed posts show no Like icon at all, so you never send a Like nobody receives. These plugins are listed on Settings -> Daymark -> Connectors with an Install/Activate button. A post you already liked keeps its icon so you can unlike it.
+Without any of these, followed posts show no Like icon at all, so you never send a Like nobody receives. These plugins are listed on Settings -> Daymark -> Connectors with an Install/Activate button. A post you already liked keeps its icon so you can unlike it.
 
 = Does Daymark work with Parse This? =
 
@@ -133,7 +133,7 @@ Yes, and it's optional. Parse This isn't in the WordPress.org plugin directory; 
 
 = Does Daymark work with the Friends plugin? =
 
-Yes. If you already follow someone through the [Friends plugin](https://wordpress.org/plugins/friends/), subscribing to their site in Daymark reads their posts straight from Friends' own cache instead of independently re-fetching their site a second time — Friends already does the real fetching, parsing, and post-format classification for a friend, so Daymark just reuses it. This only ever applies to a friend you've already added in Friends' own UI; Daymark doesn't add friends on Friends' behalf, and a site Friends doesn't yet follow subscribes exactly as it always has (via its RSS/Atom feed, WordPress REST API, or microformats2 markup).
+Yes. If you already follow someone through the [Friends plugin](https://wordpress.org/plugins/friends/), following their site in Daymark reads their posts straight from Friends' own cache instead of independently re-fetching their site a second time — Friends already does the real fetching, parsing, and post-format classification for a friend, so Daymark just reuses it. This only ever applies to a friend you've already added in Friends' own UI; Daymark doesn't add friends on Friends' behalf, and a site Friends doesn't yet follow is followed exactly as it always has been (via its RSS/Atom feed, WordPress REST API, or microformats2 markup).
 
 = Which AI providers work with AI Assist? =
 
@@ -161,7 +161,7 @@ Turning off Check In location also stops the weather lookup, since weather needs
 
 Daymark has no central service, so your site talks directly to the sites and servers you choose. These requests carry your site's address in the User-Agent, as WordPress's own requests do, and each site's own terms and privacy policy apply. Services run by someone else (maps, weather, push notifications, AI, WordPress.com, Bridgy Fed, and embeds) are listed under "External services" in the description.
 
-**Sites you follow.** When you look up a site to follow (in the app, in Settings -> Daymark, or from the bookmarklet), when you subscribe to it, and afterward on the schedule you choose in Settings -> Daymark, your site requests that site's feed (RSS, Atom, or JSON Feed), home page, or public REST API, and the full page of a post when someone opens it. If a feed advertises a WebSub hub, your site also sends that hub a subscription request containing the feed address, a callback address on your site, and a one-time secret, so the hub can push new posts.
+**Sites you follow.** When you look up a site to follow (in the app, in Settings -> Daymark, or from the bookmarklet), when you follow it, and afterward on the schedule you choose in Settings -> Daymark, your site requests that site's feed (RSS, Atom, or JSON Feed), home page, or public REST API, and the full page of a post when someone opens it. If a feed advertises a WebSub hub, your site also sends that hub a subscription request containing the feed address, a callback address on your site, and a one-time secret, so the hub can push new posts.
 
 **Link previews and embeds.** Daymark may fetch a page a post links to or replies to, or ask the link's oEmbed provider for an embed, sending only the link's address. A video or audio link you paste into Featured Content in the block editor works the same way; for a post whose author can't publish unfiltered HTML (an Author or Contributor), only the providers WordPress already trusts are used. To give such a post a share image and link preview, your site also asks that provider for the video's thumbnail, or fetches a Featured Content link's page for its Open Graph image, title, and description, once each time the Featured Content changes or, failing that, the first time someone signed in to Daymark sees the post's card. Opening the Daymark bookmarklet on a page does the same for that page: your site asks for an embed and checks whether the page's site can receive a Like, as a Like in the app does. Visitors to your site never trigger these requests. If the Parse This plugin is active, Daymark asks it to read pages Daymark has already fetched; Parse This makes no requests of its own for Daymark.
 
@@ -180,11 +180,11 @@ Daymark has no central service, so your site talks directly to the sites and ser
 
 **Webmentions you receive.** Without the Webmention plugin, Daymark receives Webmentions itself. When another site says one of its pages links to one of your posts, your site fetches that page once to check the link and read the like, reblog, or reply. One site can send at most 30 an hour. With the Webmention plugin active, Daymark still checks a Webmention that names your home page, since that is how another site tells you it follows you: your site fetches that page once to read the follow.
 
-**Microsub import.** Settings -> Daymark -> Import/Export can import the sites you follow on a Microsub server (a separate feed service some IndieWeb sites use, such as Aperture). Only when you click "Sign in and load my list", your site fetches the web address you typed to find its sign-in page and its Microsub server, and your browser is sent to that sign-in page with your site's address, so you can approve it there (this is IndieAuth). Your site then sends the one-time code it gets back to that address's token endpoint, asks the Microsub server for your channels and the sites each one follows, and asks the token endpoint to cancel the sign-in. Daymark does not store the token. Nothing else is sent, and the sites you then import are fetched like any other subscription.
+**Microsub import.** Settings -> Daymark -> Import/Export can import the sites you follow on a Microsub server (a separate feed service some IndieWeb sites use, such as Aperture). Only when you click "Sign in and load my list", your site fetches the web address you typed to find its sign-in page and its Microsub server, and your browser is sent to that sign-in page with your site's address, so you can approve it there (this is IndieAuth). Your site then sends the one-time code it gets back to that address's token endpoint, asks the Microsub server for your channels and the sites each one follows, and asks the token endpoint to cancel the sign-in. Daymark does not store the token. Nothing else is sent, and the sites you then import are fetched like any other site you follow.
 
 = How do I follow a site? =
 
-In the Daymark app, open the Me screen and tap "Follow a site", or tap Following there (or "See all" beside People on Explore) and then "+ Follow a site". Paste the site's address, pick one of the feeds Daymark finds, and tap Follow. You can do the same in Settings -> Daymark -> Subscriptions. New posts from the site then appear in your Daymark Timeline. Settings -> Daymark -> General sets how often Daymark checks for new posts.
+In the Daymark app, open the Me screen and tap "Follow a site", or tap Following there (or "See all" beside People on Explore) and then "+ Follow a site". Paste the site's address, pick one of the feeds Daymark finds, and tap Follow. You can do the same in Settings -> Daymark -> Following. New posts from the site then appear in your Daymark Timeline. Settings -> Daymark -> General sets how often Daymark checks for new posts.
 
 To follow many sites at once, import an OPML file from your feed reader on the Import / Export tab. With Jetpack and a linked WordPress.com account, you can also import the sites you follow in the WordPress.com Reader. If you keep a reading list on a Microsub server (such as Aperture), sign in with your web address on the same tab and choose which of its sites to follow here; Daymark reads the list once and each site you pick becomes an ordinary followed site. Following sites needs an administrator, since the list is shared by everyone on the site.
 
@@ -202,9 +202,9 @@ Yes. Add the "Follow me with Daymark" block to a page, a sidebar, or your site's
 
 = Can I share the sites I follow as a blogroll? =
 
-Yes, if you want to. In Settings -> Daymark -> General, check "Share the sites you follow as a public blogroll". Daymark then publishes your active subscriptions as an OPML file that feed readers can import, and links to it from every page of your site with `<link rel="blogroll">`. To show the list on a page, add the Blogroll block. It's off by default.
+Yes, if you want to. In Settings -> Daymark -> General, check "Share the sites you follow as a public blogroll". Daymark then publishes the sites you follow as an OPML file that feed readers can import, and links to it from every page of your site with `<link rel="blogroll">`. To show the list on a page, add the Blogroll block. It's off by default.
 
-If your site still has entries in WordPress's old Links (blogroll) list, Settings -> Daymark -> Import / Export offers to import them as subscriptions.
+If your site still has entries in WordPress's old Links (blogroll) list, Settings -> Daymark -> Import / Export offers to import them as sites you follow.
 
 = Can I keep Notes off my blog's home page? =
 

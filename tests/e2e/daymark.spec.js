@@ -800,7 +800,7 @@ test('a reblog made offline waits on this device and publishes when back online'
 // file (findSubscriptionCard() et al.), and actually unsubscribing here
 // would remove it out from under them — the Cancel path already exercises
 // everything short of that.
-test('⋯ overflow menu holds Open original/Share/Unsubscribe; Unsubscribe asks for confirmation first', async ({
+test('⋯ overflow menu holds Open original/Share/Unfollow; Unfollow asks for confirmation first', async ({
 	page,
 }) => {
 	await loginAs(page);

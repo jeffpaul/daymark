@@ -116,10 +116,10 @@ class Daymark_Subscription_Post_Type {
 		register_post_type(
 			self::POST_TYPE,
 			array(
-				'label'               => __( 'Subscription Posts', 'daymark' ),
+				'label'               => __( 'Followed Posts', 'daymark' ),
 				'labels'              => array(
-					'name'          => __( 'Subscription Posts', 'daymark' ),
-					'singular_name' => __( 'Subscription Post', 'daymark' ),
+					'name'          => __( 'Followed Posts', 'daymark' ),
+					'singular_name' => __( 'Followed Post', 'daymark' ),
 				),
 				'public'              => false,
 				'publicly_queryable'  => false,

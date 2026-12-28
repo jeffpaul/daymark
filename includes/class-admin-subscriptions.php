@@ -342,7 +342,7 @@ class Daymark_Admin_Subscriptions {
 					'justNow'                => __( 'Just now', 'daymark' ),
 					'genericError'           => __( 'Something went wrong. Please try again.', 'daymark' ),
 					/* translators: %d: number of sites selected. */
-					'confirmBulkUnsubscribe' => __( 'Unsubscribe from %d selected sites? Their saved posts move to Trash.', 'daymark' ),
+					'confirmBulkUnsubscribe' => __( 'Unfollow %d selected sites? Their saved posts move to Trash.', 'daymark' ),
 					// %s is replaced with the failure's own reason text
 					// client-side (see applyRefreshedRow() in
 					// admin-subscriptions.js) — kept as one translatable
@@ -352,7 +352,7 @@ class Daymark_Admin_Subscriptions {
 					'recentFetchIssue'       => __( 'Recent fetch issue: %s', 'daymark' ),
 					'starFavorite'           => __( 'Star as favorite', 'daymark' ),
 					'unstarFavorite'         => __( 'Remove from favorites', 'daymark' ),
-					/* translators: %d: number of favorite subscriptions */
+					/* translators: %d: number of favorite sites */
 					'favoritesView'          => __( 'Favorites (%d)', 'daymark' ),
 					'noFavorites'            => __( 'No favorite sites yet.', 'daymark' ),
 				),
@@ -406,7 +406,7 @@ class Daymark_Admin_Subscriptions {
 	private static function tabs(): array {
 		return array(
 			'general'       => __( 'General', 'daymark' ),
-			'subscriptions' => __( 'Subscriptions', 'daymark' ),
+			'subscriptions' => __( 'Following', 'daymark' ),
 			'connectors'    => __( 'Connectors', 'daymark' ),
 			'import-export' => __( 'Import / Export', 'daymark' ),
 			'privacy'       => __( 'Data & privacy', 'daymark' ),
@@ -522,7 +522,7 @@ class Daymark_Admin_Subscriptions {
 		$page          = min( $pages, $this->resolve_page_request() );
 		$subscriptions = array_slice( $subscriptions, ( $page - 1 ) * self::PER_PAGE, self::PER_PAGE );
 		?>
-		<p><?php esc_html_e( 'Subscribe to another site\'s feed to see its posts alongside your own Marks in the Timeline.', 'daymark' ); ?></p>
+		<p><?php esc_html_e( 'Follow another site to see its posts alongside your own Marks in the Timeline.', 'daymark' ); ?></p>
 
 		<?php $this->render_subscribe_form(); ?>
 		<?php if ( $total_count > 0 ) : ?>
@@ -612,7 +612,7 @@ class Daymark_Admin_Subscriptions {
 			<li>
 				<a href="<?php echo esc_url( $base ); ?>"<?php echo '' === $view ? ' class="current" aria-current="page"' : ''; ?>>
 					<?php
-					/* translators: %d: number of subscriptions */
+					/* translators: %d: number of followed sites */
 					printf( esc_html__( 'All (%d)', 'daymark' ), (int) $total_count );
 					?>
 				</a> |
@@ -620,7 +620,7 @@ class Daymark_Admin_Subscriptions {
 			<li>
 				<a href="<?php echo esc_url( add_query_arg( self::VIEW_QUERY_VAR, 'favorites', $base ) ); ?>" data-daymark-favorites-count="<?php echo esc_attr( (string) $favorites_count ); ?>"<?php echo 'favorites' === $view ? ' class="current" aria-current="page"' : ''; ?>>
 					<?php
-					/* translators: %d: number of favorite subscriptions */
+					/* translators: %d: number of favorite sites */
 					printf( esc_html__( 'Favorites (%d)', 'daymark' ), (int) $favorites_count );
 					?>
 				</a> |
@@ -628,7 +628,7 @@ class Daymark_Admin_Subscriptions {
 			<li>
 				<a href="<?php echo esc_url( add_query_arg( self::VIEW_QUERY_VAR, 'failing', $base ) ); ?>"<?php echo 'failing' === $view ? ' class="current" aria-current="page"' : ''; ?>>
 					<?php
-					/* translators: %d: number of subscriptions having trouble */
+					/* translators: %d: number of followed sites having trouble */
 					printf( esc_html__( 'Failing (%d)', 'daymark' ), (int) $failing_count );
 					?>
 				</a>
@@ -656,7 +656,7 @@ class Daymark_Admin_Subscriptions {
 					<option value="refresh"><?php esc_html_e( 'Refresh', 'daymark' ); ?></option>
 					<option value="star"><?php esc_html_e( 'Star as favorite', 'daymark' ); ?></option>
 					<option value="unstar"><?php esc_html_e( 'Remove from favorites', 'daymark' ); ?></option>
-					<option value="unsubscribe"><?php esc_html_e( 'Unsubscribe', 'daymark' ); ?></option>
+					<option value="unsubscribe"><?php esc_html_e( 'Unfollow', 'daymark' ); ?></option>
 				</select>
 				<?php submit_button( __( 'Apply', 'daymark' ), 'action', 'daymark-bulk-apply', false ); ?>
 			</div>
@@ -692,7 +692,7 @@ class Daymark_Admin_Subscriptions {
 			<div class="tablenav-pages">
 				<span class="displaying-num">
 					<?php
-					/* translators: %d: number of subscriptions */
+					/* translators: %d: number of followed sites */
 					echo esc_html( sprintf( _n( '%d site', '%d sites', $matching, 'daymark' ), $matching ) );
 					?>
 				</span>
@@ -1041,7 +1041,7 @@ class Daymark_Admin_Subscriptions {
 	 */
 	private function render_import_export_tab(): void {
 		?>
-		<p><?php esc_html_e( 'Back up your subscription list, or bulk-import one from another feed reader, using the standard OPML format.', 'daymark' ); ?></p>
+		<p><?php esc_html_e( 'Back up the list of sites you follow, or bulk-import one from another feed reader, using the standard OPML format.', 'daymark' ); ?></p>
 		<?php
 		$this->render_export_link();
 		$this->render_import_form();
@@ -1107,7 +1107,7 @@ class Daymark_Admin_Subscriptions {
 						/>
 						<strong><?php echo esc_html( '' !== $entry['label'] ? $entry['label'] : $shown ); ?></strong>
 						<?php if ( $already ) : ?>
-							<em>(<?php esc_html_e( 'already subscribed', 'daymark' ); ?>)</em>
+							<em>(<?php esc_html_e( 'already following', 'daymark' ); ?>)</em>
 						<?php endif; ?>
 						<br />
 						<code class="daymark-candidate-url" style="margin-inline-start:24px;"><?php echo esc_html( $shown ); ?></code>
@@ -1234,8 +1234,8 @@ class Daymark_Admin_Subscriptions {
 				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
 				esc_html(
 					sprintf(
-						/* translators: %d: number of sites unsubscribed */
-						_n( 'Unsubscribed from %d site. Its saved posts moved to Trash.', 'Unsubscribed from %d sites. Their saved posts moved to Trash.', $count, 'daymark' ),
+						/* translators: %d: number of sites unfollowed */
+						_n( 'Unfollowed %d site. Its saved posts moved to Trash.', 'Unfollowed %d sites. Their saved posts moved to Trash.', $count, 'daymark' ),
 						$count
 					)
 				)
@@ -1311,7 +1311,7 @@ class Daymark_Admin_Subscriptions {
 		}
 
 		$success_messages = array(
-			'unsubscribed'     => __( 'Unsubscribed.', 'daymark' ),
+			'unsubscribed'     => __( 'Unfollowed.', 'daymark' ),
 			'refreshed'        => __( 'Refresh requested.', 'daymark' ),
 			'icon_refreshed'   => __( 'Site icon refreshed.', 'daymark' ),
 			'title_updated'    => __( 'Site name updated.', 'daymark' ),
@@ -1384,18 +1384,18 @@ class Daymark_Admin_Subscriptions {
 
 		if ( $count > 1 ) {
 			if ( $pending ) {
-				/* translators: %d: number of feeds subscribed whose first fetch didn't complete. */
-				$template = __( 'Subscribed to %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' );
+				/* translators: %d: number of feeds followed whose first fetch didn't complete. */
+				$template = __( 'Followed %d feeds, but their first fetch didn\'t complete — their posts will appear once the next automatic check succeeds.', 'daymark' );
 			} else {
-				/* translators: %d: number of feeds subscribed. */
-				$template = __( 'Subscribed to %d feeds. New posts will start appearing in the Timeline.', 'daymark' );
+				/* translators: %d: number of feeds followed. */
+				$template = __( 'Followed %d feeds. New posts will start appearing in the Timeline.', 'daymark' );
 			}
 
 			$message = sprintf( $template, $count );
 		} elseif ( $pending ) {
-			$message = __( 'Subscribed, but the first fetch didn\'t complete — its posts will appear once the next automatic check succeeds.', 'daymark' );
+			$message = __( 'Followed, but the first fetch didn\'t complete — its posts will appear once the next automatic check succeeds.', 'daymark' );
 		} else {
-			$message = __( 'Subscribed. New posts from this site will start appearing in the Timeline.', 'daymark' );
+			$message = __( 'Followed. New posts from this site will start appearing in the Timeline.', 'daymark' );
 		}
 
 		printf(
@@ -1586,11 +1586,11 @@ class Daymark_Admin_Subscriptions {
 		}
 
 		if ( $partial ) {
-			/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. "Import from a Microsub server" is a heading on the same screen. */
-			$template = __( 'Imported so far: %1$d subscribed, %2$d already subscribed, %3$d failed. The rest are waiting under "Import from a Microsub server" below.', 'daymark' );
+			/* translators: 1: number of sites followed, 2: number already followed, 3: number failed. "Import from a Microsub server" is a heading on the same screen. */
+			$template = __( 'Imported so far: %1$d followed, %2$d already followed, %3$d failed. The rest are waiting under "Import from a Microsub server" below.', 'daymark' );
 		} else {
-			/* translators: 1: number subscribed, 2: number already subscribed, 3: number failed. */
-			$template = __( 'Import complete: %1$d subscribed, %2$d already subscribed, %3$d failed.', 'daymark' );
+			/* translators: 1: number of sites followed, 2: number already followed, 3: number failed. */
+			$template = __( 'Import complete: %1$d followed, %2$d already followed, %3$d failed.', 'daymark' );
 		}
 
 		printf(
@@ -1602,8 +1602,8 @@ class Daymark_Admin_Subscriptions {
 			return;
 		}
 		$status_labels = array(
-			'subscribed' => __( 'Subscribed', 'daymark' ),
-			'duplicate'  => __( 'Already subscribed', 'daymark' ),
+			'subscribed' => __( 'Followed', 'daymark' ),
+			'duplicate'  => __( 'Already followed', 'daymark' ),
 			'failed'     => __( 'Failed', 'daymark' ),
 		);
 		?>
@@ -1682,14 +1682,14 @@ class Daymark_Admin_Subscriptions {
 									placeholder="example.com"
 									required="required"
 								/>
-								<p class="description"><?php esc_html_e( 'Daymark will look for a feed at this address — a specific section (e.g. a Notes archive) or a feed URL itself both work, so you can subscribe to more than one feed on the same site. The scheme (https://) is optional — assumed when left off.', 'daymark' ); ?></p>
+								<p class="description"><?php esc_html_e( 'Daymark will look for a feed at this address — a specific section (e.g. a Notes archive) or a feed URL itself both work, so you can follow more than one feed on the same site. The scheme (https://) is optional — assumed when left off.', 'daymark' ); ?></p>
 							</td>
 						</tr>
 					</table>
 					<span class="description daymark-new-subscribe-error" role="alert" hidden></span>
 					<?php
 					submit_button(
-						__( 'Subscribe', 'daymark' ),
+						__( 'Follow', 'daymark' ),
 						'primary',
 						'daymark-subscribe-submit',
 						true,
@@ -1769,7 +1769,7 @@ class Daymark_Admin_Subscriptions {
 					<legend><strong><?php esc_html_e( 'Feeds found for this site:', 'daymark' ); ?></strong></legend>
 					<?php $this->render_candidate_checkboxes( $candidates, '', true, false ); ?>
 				</fieldset>
-				<?php submit_button( __( 'Save Subscription', 'daymark' ), 'primary', 'daymark-subscribe-confirm-submit', false, array( 'style' => 'margin-inline-end:6px;' ) ); ?>
+				<?php submit_button( __( 'Follow', 'daymark' ), 'primary', 'daymark-subscribe-confirm-submit', false, array( 'style' => 'margin-inline-end:6px;' ) ); ?>
 			</form>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-top:6px;">
 				<input type="hidden" name="action" value="daymark_subscribe_cancel" />
@@ -1978,7 +1978,7 @@ class Daymark_Admin_Subscriptions {
 				<?php if ( $is_current ) : ?>
 					<em>(<?php esc_html_e( 'current', 'daymark' ); ?>)</em>
 				<?php elseif ( $already ) : ?>
-					<em>(<?php esc_html_e( 'already subscribed', 'daymark' ); ?>)</em>
+					<em>(<?php esc_html_e( 'already following', 'daymark' ); ?>)</em>
 				<?php endif; ?>
 				<br />
 				<code class="daymark-candidate-url" style="margin-inline-start:24px;"><?php echo esc_html( $candidate_url ); ?></code>
@@ -2093,7 +2093,7 @@ class Daymark_Admin_Subscriptions {
 				<input type="hidden" name="order" value="<?php echo esc_attr( $order ); ?>" />
 			<?php endif; ?>
 			<p class="search-box">
-				<label class="screen-reader-text" for="daymark-subscription-search-input"><?php esc_html_e( 'Search Subscriptions', 'daymark' ); ?></label>
+				<label class="screen-reader-text" for="daymark-subscription-search-input"><?php esc_html_e( 'Search followed sites', 'daymark' ); ?></label>
 				<input
 					type="search"
 					id="daymark-subscription-search-input"
@@ -2101,7 +2101,7 @@ class Daymark_Admin_Subscriptions {
 					value="<?php echo esc_attr( $search ); ?>"
 					placeholder="<?php esc_attr_e( 'Search by site name or URL…', 'daymark' ); ?>"
 				/>
-				<?php submit_button( __( 'Search Subscriptions', 'daymark' ), '', '', false ); ?>
+				<?php submit_button( __( 'Search followed sites', 'daymark' ), '', '', false ); ?>
 			</p>
 		</form>
 		<?php
@@ -2135,7 +2135,7 @@ class Daymark_Admin_Subscriptions {
 					esc_html(
 						sprintf(
 							/* translators: %s: the search term that matched nothing. */
-							__( 'No subscriptions match "%s".', 'daymark' ),
+							__( 'No followed sites match "%s".', 'daymark' ),
 							$search
 						)
 					)
@@ -2143,7 +2143,7 @@ class Daymark_Admin_Subscriptions {
 			} elseif ( 'favorites' === $view ) {
 				echo '<p>' . esc_html__( 'No favorite sites yet.', 'daymark' ) . '</p>';
 			} else {
-				echo '<p>' . esc_html__( 'No subscriptions yet.', 'daymark' ) . '</p>';
+				echo '<p>' . esc_html__( 'You\'re not following any sites yet.', 'daymark' ) . '</p>';
 			}
 
 			return;
@@ -2671,8 +2671,8 @@ class Daymark_Admin_Subscriptions {
 	 */
 	private function render_unsubscribe_form( int $id, string $label ): void {
 		$confirm_message = sprintf(
-			/* translators: %s: subscription site title or URL. */
-			__( 'Unsubscribe from %s? This cannot be undone.', 'daymark' ),
+			/* translators: %s: the followed site's title or URL. */
+			__( 'Unfollow %s? This cannot be undone.', 'daymark' ),
 			$label
 		);
 		?>
@@ -2682,7 +2682,7 @@ class Daymark_Admin_Subscriptions {
 			<?php wp_nonce_field( 'daymark_subscription_unsubscribe_' . $id, 'daymark_subscription_unsubscribe_nonce' ); ?>
 			<?php
 			submit_button(
-				__( 'Unsubscribe', 'daymark' ),
+				__( 'Unfollow', 'daymark' ),
 				'delete small',
 				'submit',
 				false,
@@ -2856,7 +2856,7 @@ class Daymark_Admin_Subscriptions {
 		);
 		?>
 		<p>
-			<a href="<?php echo esc_url( $url ); ?>" class="button button-secondary"><?php esc_html_e( 'Export subscriptions (OPML)', 'daymark' ); ?></a>
+			<a href="<?php echo esc_url( $url ); ?>" class="button button-secondary"><?php esc_html_e( 'Export followed sites (OPML)', 'daymark' ); ?></a>
 		</p>
 		<?php
 	}
@@ -2935,7 +2935,7 @@ class Daymark_Admin_Subscriptions {
 			return;
 		}
 		?>
-		<p><?php esc_html_e( 'Subscribe to the sites you already follow in the WordPress.com Reader. You choose which ones before anything is imported. This is a one-time import: following or unfollowing later in either place does not carry over.', 'daymark' ); ?></p>
+		<p><?php esc_html_e( 'Bring over the sites you already follow in the WordPress.com Reader. You choose which ones before anything is imported. This is a one-time import: following or unfollowing later in either place does not carry over.', 'daymark' ); ?></p>
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 			<input type="hidden" name="action" value="daymark_reader_import_load" />
 			<?php wp_nonce_field( 'daymark_reader_import_load', 'daymark_reader_import_load_nonce' ); ?>
@@ -3017,7 +3017,7 @@ class Daymark_Admin_Subscriptions {
 						/>
 						<strong><?php echo esc_html( $label ); ?></strong>
 						<?php if ( $already ) : ?>
-							<em>(<?php esc_html_e( 'already subscribed', 'daymark' ); ?>)</em>
+							<em>(<?php esc_html_e( 'already following', 'daymark' ); ?>)</em>
 						<?php endif; ?>
 						<br />
 						<code class="daymark-candidate-url" style="margin-inline-start:24px;"><?php echo esc_html( $shown ); ?></code>
@@ -3221,7 +3221,7 @@ class Daymark_Admin_Subscriptions {
 									<?php
 									echo esc_html(
 										sprintf(
-											/* translators: %d: number of subscriptions */
+											/* translators: %d: number of followed sites */
 											_n( '%d site', '%d sites', count( $channel_entries ), 'daymark' ),
 											count( $channel_entries )
 										)
@@ -3248,7 +3248,7 @@ class Daymark_Admin_Subscriptions {
 								/>
 								<strong><?php echo esc_html( $label ); ?></strong>
 								<?php if ( $already ) : ?>
-									<em>(<?php esc_html_e( 'already subscribed', 'daymark' ); ?>)</em>
+									<em>(<?php esc_html_e( 'already following', 'daymark' ); ?>)</em>
 								<?php endif; ?>
 								<br />
 								<code class="daymark-candidate-url" style="margin-inline-start:24px;"><?php echo esc_html( $url ); ?></code>
@@ -3798,7 +3798,7 @@ class Daymark_Admin_Subscriptions {
 			</label>
 		</p>
 		<p class="description">
-			<?php esc_html_e( 'Publishes your active subscriptions as an OPML file that feed readers can import, and links to it from your site\'s pages so readers can find it. To show the list on a page, add the Blogroll block.', 'daymark' ); ?>
+			<?php esc_html_e( 'Publishes the sites you follow as an OPML file that feed readers can import, and links to it from your site\'s pages so readers can find it. To show the list on a page, add the Blogroll block.', 'daymark' ); ?>
 		</p>
 		<?php if ( $effective ) : ?>
 			<p>
@@ -4615,7 +4615,7 @@ class Daymark_Admin_Subscriptions {
 			: array();
 
 		if ( empty( $indices ) ) {
-			$this->redirect_with_error( __( 'Please choose at least one feed to subscribe to.', 'daymark' ) );
+			$this->redirect_with_error( __( 'Please choose at least one feed to follow.', 'daymark' ) );
 
 			return;
 		}
@@ -4632,7 +4632,7 @@ class Daymark_Admin_Subscriptions {
 		$outcome  = $this->subscribe_to_selected_candidates( $site_url, $stashed['candidates'], $indices );
 
 		if ( 0 === $outcome['added'] ) {
-			$this->redirect_with_error( __( 'Those feeds could not be subscribed to — they may already be subscribed.', 'daymark' ) );
+			$this->redirect_with_error( __( 'Those feeds could not be followed. You may already follow them.', 'daymark' ) );
 
 			return;
 		}
@@ -4989,7 +4989,7 @@ class Daymark_Admin_Subscriptions {
 		$subscription = Daymark_Plugin::instance()->subscriptions->get( $id );
 
 		if ( null === $subscription ) {
-			$this->respond_to_discover_sources_attempt( $is_ajax, __( 'That subscription no longer exists.', 'daymark' ) );
+			$this->respond_to_discover_sources_attempt( $is_ajax, __( 'That site is no longer followed.', 'daymark' ) );
 
 			return;
 		}
@@ -5120,7 +5120,7 @@ class Daymark_Admin_Subscriptions {
 		$subscription = Daymark_Plugin::instance()->subscriptions->get( $id );
 
 		if ( null === $subscription ) {
-			$this->redirect_with_error( __( 'That subscription no longer exists.', 'daymark' ) );
+			$this->redirect_with_error( __( 'That site is no longer followed.', 'daymark' ) );
 
 			return;
 		}

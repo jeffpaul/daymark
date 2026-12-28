@@ -27,6 +27,7 @@ can't act on them.
 ### Changed
 
 - Daymark's screens are calmer and hold still. While a screen loads you see the outline of what is coming, so posts and buttons no longer jump as they arrive. Tapping anywhere on a notification opens it, not only its title. A quote card loses its colored side bar, "Where this went" shows a badge only when something didn't work, and a few lines of text that repeated what was already on the screen are gone. ([#670](https://github.com/jeffpaul/daymark/pull/670))
+- Daymark now says "follow" everywhere. Settings -> Daymark -> Subscriptions is now the Following tab, and Subscribe and Unsubscribe are Follow and Unfollow, in the app and in settings alike. Nothing about the sites you follow changes, and old links to the tab still work. ([#672](https://github.com/jeffpaul/daymark/pull/672))
 
 ### Fixed
 

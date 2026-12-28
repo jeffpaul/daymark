@@ -324,6 +324,17 @@ folder, so a symlinked plugin's scripts and styles never load.
   is translated when it's saved. Run `bin/check-i18n.sh` (needs WP-CLI)
   before opening a PR: it extracts every string the way wordpress.org
   does and fails on any warning, and CI runs it too.
+  **One word for following a site.** Daymark says "follow" wherever a
+  person reads it: Following (the list and its settings tab), Follow,
+  Unfollow, a followed site or post, the sites you follow. Don't write
+  "subscribe" or "subscription" for it, in the app, in wp-admin, in
+  `readme.txt` or in a translator comment. `bin/check-i18n.sh` fails on
+  a string that does. The word stays where it means something else: a
+  paid subscription, Jetpack's email subscribers, a browser's push
+  subscription, and WebSub's own "subscription request". Names in code
+  (`Daymark_Subscriptions`, the `daymark_subscriptions` table, the
+  `/subscriptions` routes, `?tab=subscriptions`) keep the older word, so
+  nothing stored or linked breaks.
   Leave untranslated: AI prompt strings sent to a provider in
   `Daymark_AI_Assist` (translating these changes model behavior, not
   user-facing text) and third-party plugin/service names (e.g. "Jetpack

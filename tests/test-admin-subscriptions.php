@@ -956,7 +956,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$output                 = $this->render();
 		unset( $_GET['daymark_notice'] );
 
-		$this->assertStringContainsString( 'Subscribed. New posts from this site will start appearing in the Timeline.', $output );
+		$this->assertStringContainsString( 'Followed. New posts from this site will start appearing in the Timeline.', $output );
 	}
 
 	/** Scenario (issue #334): subscribing to more than one feed at once pluralizes the same notice. */
@@ -966,7 +966,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$output                 = $this->render();
 		unset( $_GET['daymark_notice'], $_GET['daymark_count'] );
 
-		$this->assertStringContainsString( 'Subscribed to 2 feeds. New posts will start appearing in the Timeline.', $output );
+		$this->assertStringContainsString( 'Followed 2 feeds. New posts will start appearing in the Timeline.', $output );
 	}
 
 	// -----------------------------------------------------------------
@@ -1036,7 +1036,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'daymark_candidate_index[]', $output );
 		$this->assertStringContainsString( 'new-subscribe-example.com', $output );
 		$this->assertStringNotContainsString( 'name="daymark_site_url"', $output );
-		$this->assertStringContainsString( 'Save Subscription', $output );
+		$this->assertMatchesRegularExpression( '/name="daymark-subscribe-confirm-submit"[^>]*value="Follow"/', $output );
 
 		// The WordPress REST API candidate (index 1, the richest) is checked;
 		// the feed candidate (index 0) is not — matched precisely by each
@@ -1180,7 +1180,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 
 		$output = $this->render();
 
-		$this->assertStringContainsString( 'already subscribed', $output );
+		$this->assertStringContainsString( 'already following', $output );
 		$this->assertStringNotContainsString( '(current)', $output );
 	}
 
@@ -1191,7 +1191,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		unset( $_GET['tab'] );
 
 		$this->assertStringContainsString( 'daymark_subscriptions_export', $output );
-		$this->assertStringContainsString( 'Export subscriptions (OPML)', $output );
+		$this->assertStringContainsString( 'Export followed sites (OPML)', $output );
 	}
 
 	/**
@@ -1227,7 +1227,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 				array(
 					'label'   => 'A Duplicate Site',
 					'status'  => 'duplicate',
-					'message' => 'A subscription for this feed already exists.',
+					'message' => 'This feed is already followed.',
 				),
 				array(
 					'label'   => 'A Bad Entry <script>',
@@ -1242,10 +1242,10 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$output                 = $this->render();
 		unset( $_GET['daymark_notice'] );
 
-		$this->assertStringContainsString( 'Import complete: 1 subscribed, 1 already subscribed, 1 failed.', $output );
+		$this->assertStringContainsString( 'Import complete: 1 followed, 1 already followed, 1 failed.', $output );
 		$this->assertStringContainsString( 'A Subscribed Site', $output );
 		$this->assertStringContainsString( 'A Duplicate Site', $output );
-		$this->assertStringContainsString( 'A subscription for this feed already exists.', $output );
+		$this->assertStringContainsString( 'This feed is already followed.', $output );
 		// Untrusted OPML-sourced labels are escaped, not rendered raw.
 		$this->assertStringContainsString( 'A Bad Entry &lt;script&gt;', $output );
 		$this->assertStringNotContainsString( '<script>', $output );
@@ -1583,13 +1583,13 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 			$id,
 			array(
 				'consecutive_failure_count' => 7,
-				'last_error'                => 'This subscription\'s feed could not be reached or parsed.',
+				'last_error'                => 'This site\'s feed could not be reached or parsed.',
 			)
 		);
 
 		$output = $this->render();
 
-		$this->assertStringContainsString( 'This subscription&#039;s feed could not be reached or parsed.', $output );
+		$this->assertStringContainsString( 'This site&#039;s feed could not be reached or parsed.', $output );
 		$this->assertStringNotContainsString( 'Recent fetch issue:', $output );
 	}
 
@@ -1766,8 +1766,8 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$output    = $this->render();
 		unset( $_GET['s'] );
 
-		$this->assertStringContainsString( 'No subscriptions match', $output );
-		$this->assertStringNotContainsString( 'No subscriptions yet.', $output );
+		$this->assertStringContainsString( 'No followed sites match', $output );
+		$this->assertStringNotContainsString( 'You&#039;re not following any sites yet.', $output );
 		$this->assertStringNotContainsString( 'Alpha Site', $output );
 	}
 
@@ -1914,7 +1914,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 		$output = $this->render( '' );
 
 		$this->assertStringContainsString( 'nav-tab-wrapper', $output );
-		foreach ( array( 'General', 'Subscriptions', 'Connectors', 'Import / Export', 'Data &amp; privacy' ) as $label ) {
+		foreach ( array( 'General', 'Following', 'Connectors', 'Import / Export', 'Data &amp; privacy' ) as $label ) {
 			$this->assertStringContainsString( '>' . $label . '</a>', $output );
 		}
 		$this->assertMatchesRegularExpression( '/class="nav-tab nav-tab-active"[^>]*>General<\/a>/', $output );
@@ -1928,7 +1928,7 @@ class Test_Admin_Subscriptions extends WP_UnitTestCase {
 	public function test_subscriptions_tab_renders_subscribe_form(): void {
 		$output = $this->render();
 
-		$this->assertMatchesRegularExpression( '/class="nav-tab nav-tab-active"[^>]*>Subscriptions<\/a>/', $output );
+		$this->assertMatchesRegularExpression( '/class="nav-tab nav-tab-active"[^>]*>Following<\/a>/', $output );
 		$this->assertStringContainsString( 'daymark_site_url', $output );
 		$this->assertStringNotContainsString( 'Check for new posts:', $output );
 	}
