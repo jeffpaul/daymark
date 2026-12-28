@@ -23,6 +23,7 @@ can't act on them.
 ### Added
 
 - A Check In now shows the weather Daymark saved with it, and a photo shows its camera details, such as "iPhone 16 Pro · f/1.8 · 1/120s". Both appear when you open the post in the app and in a small line under the post on your site. A new switch in Settings -> Daymark -> Data & privacy keeps them off your site, so they show in the app only. ([#666](https://github.com/jeffpaul/daymark/pull/666))
+- You can now give a photo a filter before you post it. Open a photo in the composer and choose Filter: Vivid, Warm, Cool, Bright, Fade, Bold, or Black and white, each shown on your own photo. Original puts it back, and your site keeps the untouched photo. ([#674](https://github.com/jeffpaul/daymark/pull/674))
 
 ### Changed
 

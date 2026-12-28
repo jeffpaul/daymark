@@ -93,7 +93,8 @@ the best place for social-shaped content to begin.
   app: fast, focused, and built for one-handed use.
 - **Your camera is one tap away.** Choose Photo, Video, or Audio and
   Daymark opens your camera or microphone right away. Already have the
-  shot? Grabbing it from your library is just as easy.
+  shot? Grabbing it from your library is just as easy. Crop a photo, turn
+  it, or give it a filter before you post.
 - **Share to Daymark from other apps on Android**, using your phone's own
   Share button. (iPhone and iPad don't let web apps receive shares yet.)
 - **You never lose your work**, online or off — Daymark quietly saves as

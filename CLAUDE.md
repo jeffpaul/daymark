@@ -240,8 +240,8 @@ _daymark_featured_content_image = JSON {url, width, height, source} — cached s
 _daymark_staged_upload          = user ID of the uploader (finished, not yet attached)
 _daymark_staged_at              = Unix time it finished (cleanup after 7 days unused)
 
-// Crop and rotate from the photo sheet — on the ATTACHMENT, while it has an edit
-_daymark_image_edit             = array {shape, rotate, file, mime, before} — the edit Daymark made, its file, and the attachment metadata from before it (see Daymark_Image_Edit)
+// Crop, rotate and a filter from the photo sheet — on the ATTACHMENT, while it has an edit
+_daymark_image_edit             = array {shape, rotate, look, file, mime, before} — the edit Daymark made (look = the filter's id, 'original' for none), its file, and the attachment metadata from before it (see Daymark_Image_Edit)
 ```
 
 ## Action hooks (must fire in correct order)

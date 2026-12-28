@@ -2761,6 +2761,8 @@ test('photo sheet: a shape and Rotate change the saved photo, and Original puts 
 	expect(await savedPhotoSize()).toEqual([64, 64]);
 
 	await openMediaSheet(page);
+	// The sheet opens on Filter; Shape is the other half of the switch.
+	await page.locator('[data-edit-tab="shape"]').click();
 	await expect(page.getByRole('group', { name: 'Shape' })).toBeVisible();
 	const original = page.locator('[data-edit-shape="original"]');
 	const wide = page.locator('[data-edit-shape="wide"]');
@@ -2789,7 +2791,7 @@ test('photo sheet: a shape and Rotate change the saved photo, and Original puts 
 	// The site made the edit: 16:9 from the middle of the 64 x 64 photo.
 	await expect.poll(savedPhotoSize, { timeout: 20000 }).toEqual([64, 36]);
 	const edited = await findMarkByCaption(page, caption);
-	expect(edited.media[0].edit).toEqual({ shape: 'wide', rotate: 90 });
+	expect(edited.media[0].edit).toEqual({ shape: 'wide', rotate: 90, look: 'original' });
 	expect(edited.media[0].editable).toBe(true);
 
 	// Reopened, the draft shows its edit, previewed from the picture
@@ -2798,6 +2800,7 @@ test('photo sheet: a shape and Rotate change the saved photo, and Original puts 
 	await expect(page.locator('#daymark-caption')).toHaveValue(caption);
 	await expect(page.locator('.daymark-strip__thumb').first()).toHaveClass(/daymark-turned--90/);
 	await openMediaSheet(page);
+	await page.locator('[data-edit-tab="shape"]').click();
 	await expect(page.locator('[data-edit-shape="wide"]')).toHaveAttribute('aria-pressed', 'true');
 	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('src', edited.media[0].original);
 
@@ -2823,6 +2826,447 @@ test('photo sheet: a video has no shape or Rotate', async ({ page }) => {
 	await openMediaSheet(page);
 	await expect(page.locator('#daymark-media-title')).toHaveText('Video 1 of 1');
 	await expect(page.locator('[data-sheet-edit]')).toHaveCount(0);
+});
+
+// Filters in the photo sheet. Filter and Shape share one row under the
+// photo, behind a switch. The sheet opens on Filter, stays on the chosen
+// half while stepping between photos, and Done stays on screen.
+test('photo sheet: Filter and Shape share one row', async ({ page }) => {
+	const caption = `E2E filter switch ${RUN_ID}`;
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	const id = await createPhotoDraft(page, caption, [
+		'tests/e2e/fixtures/test-image.png',
+		'tests/e2e/fixtures/test-image-2.png',
+	]);
+	await page.goto(`/daymark?daymark_draft=${id}#create`);
+	await expect(page.locator('.daymark-strip__thumb')).toHaveCount(2);
+
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-tab="filter"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-tab="shape"]')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.getByRole('group', { name: 'Filter' }).getByRole('button')).toHaveCount(8);
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('group', { name: 'Shape' })).toBeHidden();
+	await expect(page.locator('[data-sheet-done]')).toBeInViewport({ ratio: 1 });
+	// The row Done is in reaches the sheet's bottom edge, so what scrolls
+	// under it never shows beneath it.
+	const gapUnderActions = await page.evaluate(() => {
+		const panel = document.querySelector('.daymark-sheet__panel').getBoundingClientRect();
+		const actions = document.querySelector('[data-sheet-actions]').getBoundingClientRect();
+		return Math.abs(panel.bottom - actions.bottom);
+	});
+	expect(gapUnderActions).toBeLessThan(1);
+	for (const look of ['vivid', 'warm', 'cool', 'bright', 'fade', 'bold', 'mono']) {
+		await expect(page.locator(`#daymark-look-${look}`)).toHaveCount(1);
+	}
+
+	// The row scrolls sideways, and the tile after the last whole one shows in part.
+	const row = page.locator('[data-sheet-looks]');
+	expect(await row.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+
+	await page.locator('[data-edit-tab="shape"]').click();
+	await expect(page.locator('[data-edit-tab="shape"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-tab="shape"]')).toBeFocused();
+	await expect(page.getByRole('group', { name: 'Shape' })).toBeVisible();
+	await expect(page.getByRole('group', { name: 'Filter' })).toBeHidden();
+
+	// The next photo opens on the half that was chosen.
+	await page.locator('[data-sheet-next]').click();
+	await expect(page.locator('#daymark-media-title')).toHaveText('Photo 2 of 2');
+	await expect(page.locator('[data-edit-tab="shape"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('group', { name: 'Shape' })).toBeVisible();
+
+	// Closed and opened again, it starts on Filter.
+	await page.locator('[data-sheet-done]').click();
+	await expect(page.locator('#daymark-media-title')).toHaveCount(0);
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-tab="filter"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.getByRole('group', { name: 'Filter' })).toBeVisible();
+});
+
+// One tap puts a filter on the photo: the preview and the thumbnail show
+// it, the next save makes it on the site, and Original takes it off.
+test('photo sheet: a filter changes the saved photo, and Original puts it back', async ({ page }) => {
+	const caption = `E2E filter ${RUN_ID}`;
+
+	// A pixel from the left (red) half of the file the site now serves.
+	const savedPixel = async () => {
+		const mark = await findMarkByCaption(page, caption);
+		const media = mark && Array.isArray(mark.media) ? mark.media[0] : null;
+		if (!media || !media.thumbnail) {
+			return [0, 0, 0];
+		}
+		return page.evaluate(
+			(src) =>
+				new Promise((resolve) => {
+					const img = new Image();
+					img.onload = () => {
+						const canvas = document.createElement('canvas');
+						canvas.width = img.naturalWidth;
+						canvas.height = img.naturalHeight;
+						const ctx = canvas.getContext('2d');
+						ctx.drawImage(img, 0, 0);
+						resolve(Array.from(ctx.getImageData(10, 32, 1, 1).data).slice(0, 3));
+					};
+					img.onerror = () => resolve([0, 0, 0]);
+					img.src = src + (src.includes('?') ? '&' : '?') + 'v=' + Date.now();
+				}),
+			media.thumbnail
+		);
+	};
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image-color.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+	expect((await savedPixel())[0]).toBeGreaterThan(200);
+
+	await openMediaSheet(page);
+	const mono = page.getByRole('button', { name: 'Black and white' });
+	await mono.click();
+	await expect(mono).toHaveAttribute('aria-pressed', 'true');
+	await expect(mono).toBeFocused();
+	await expect(mono).toHaveText('B&W');
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'false');
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Black and white filter on.');
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-mono/);
+	await expect(page.locator('.daymark-strip__thumb').first()).toHaveAttribute('style', /daymark-look-mono/);
+
+	// The preview really is gray: the browser has drawn the filter.
+	const drawn = await page.locator('[data-sheet-preview]').screenshot();
+	const drawnPixel = await page.evaluate(async (base64) => {
+		const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+		const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+		const canvas = document.createElement('canvas');
+		canvas.width = bitmap.width;
+		canvas.height = bitmap.height;
+		const ctx = canvas.getContext('2d');
+		ctx.drawImage(bitmap, 0, 0);
+		return Array.from(ctx.getImageData(Math.floor(bitmap.width / 4), Math.floor(bitmap.height / 2), 1, 1).data);
+	}, drawn.toString('base64'));
+	expect(Math.abs(drawnPixel[0] - drawnPixel[1]) + Math.abs(drawnPixel[0] - drawnPixel[2])).toBeLessThan(12);
+
+	await page.locator('[data-sheet-done]').click();
+	await expect
+		.poll(
+			async () => {
+				const [r, g, b] = await savedPixel();
+				return Math.abs(r - g) + Math.abs(r - b);
+			},
+			{ timeout: 20000 }
+		)
+		.toBeLessThan(6);
+	const saved = await findMarkByCaption(page, caption);
+	expect(saved.media[0].edit).toEqual({ shape: 'original', rotate: 0, look: 'mono' });
+	expect(saved.media[0].lookable).toBe(true);
+
+	// Reopened, the draft previews the filter on the picture from before it.
+	await page.goto(`/daymark?daymark_draft=${saved.id}#create`);
+	await expect(page.locator('#daymark-caption')).toHaveValue(caption);
+	await expect(page.locator('.daymark-strip__thumb').first()).toHaveAttribute('style', /daymark-look-mono/);
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-look="mono"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('src', saved.media[0].original);
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-mono/);
+
+	await page.locator('[data-edit-look="original"]').click();
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Filter removed.');
+	await expect(page.locator('[data-sheet-preview]')).not.toHaveAttribute('style', /daymark-look/);
+	await expect(page.locator('.daymark-strip__thumb').first()).not.toHaveAttribute('style', /daymark-look/);
+	await page.locator('[data-sheet-done]').click();
+	await expect
+		.poll(
+			async () => {
+				const [r, , b] = await savedPixel();
+				return r - b;
+			},
+			{ timeout: 20000 }
+		)
+		.toBeGreaterThan(200);
+	const restored = await findMarkByCaption(page, caption);
+	expect(restored.media[0].edit).toBeUndefined();
+});
+
+// A Mark with several photos: after a pick, one tap gives every photo
+// the same filter. A video on the Mark is left alone.
+test('photo sheet: one tap puts a filter on every photo, and skips a video', async ({ page }) => {
+	const caption = `E2E filter every photo ${RUN_ID}`;
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', [
+		'tests/e2e/fixtures/test-image.png',
+		'tests/e2e/fixtures/test-image-2.png',
+		'tests/e2e/fixtures/test-video.mp4',
+	]);
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 30000 }).toBe(3);
+
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
+	await page.locator('[data-edit-look="vivid"]').click();
+	const all = page.locator('[data-edit-look-all]');
+	await expect(all).toHaveText('Use Vivid on every photo');
+	const request = page.waitForRequest(
+		(r) => /\/marks\/\d+$/.test(new URL(r.url()).pathname) && (r.postData() || '').includes('media_edits')
+	);
+	await all.click();
+	await expect(all).toBeHidden();
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Vivid is on every photo.');
+	await expect(page.locator('.daymark-strip__thumb[style*="daymark-look-vivid"]')).toHaveCount(2);
+	const edits = JSON.parse(/name="media_edits"\r\n\r\n([^\r]+)/.exec((await request).postData())[1]);
+	expect(Object.values(edits).map((edit) => edit.look)).toEqual(['vivid', 'vivid']);
+
+	// Original for one photo brings the offer back, to take it off them all.
+	await page.locator('[data-edit-look="original"]').click();
+	await expect(all).toHaveText('Use Original on every photo');
+	await all.click();
+	await expect(page.locator('[data-sheet-live]')).toHaveText('Filter removed from every photo.');
+	await expect(page.locator('.daymark-strip__thumb[style*="daymark-look"]')).toHaveCount(0);
+
+	// The offer follows a pick. The next photo, not yet touched, doesn't
+	// offer to put its own Original on the photo that was just given Vivid.
+	await page.locator('[data-edit-look="vivid"]').click();
+	await expect(all).toBeVisible();
+	await page.locator('[data-sheet-next]').click();
+	await expect(page.locator('#daymark-media-title')).toHaveText('Photo 2 of 3');
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
+
+	// The video's own sheet has no filters.
+	await page.locator('[data-sheet-done]').click();
+	await openMediaSheet(page, 2);
+	await expect(page.locator('[data-sheet-looks]')).toHaveCount(0);
+	await expect(page.locator('[data-edit-look-all]')).toHaveCount(0);
+});
+
+// A Mark saved while offline waits on this device. Reopened from there,
+// its photo still has its filter row, with the filter it was given.
+test('photo sheet: a Mark reopened from the offline queue keeps its filter row', async ({ page }) => {
+	const caption = `E2E filter queued ${RUN_ID}`;
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	const id = await createPhotoDraft(page, caption, ['tests/e2e/fixtures/test-image.png']);
+	await page.goto(`/daymark?daymark_draft=${id}#create`);
+	await expect(page.locator('.daymark-strip__thumb')).toHaveCount(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await page.locator('[data-sheet-done]').click();
+
+	await page.context().setOffline(true);
+	try {
+		await page.locator('[data-action="save-draft"]').click();
+		const pendingRow = page.locator('[data-resume-pending]').filter({ hasText: caption });
+		await expect(pendingRow).toBeVisible();
+		await pendingRow.click();
+		await expect(page.locator('#daymark-caption')).toHaveValue(caption);
+		await expect(page.locator('.daymark-strip__thumb').first()).toHaveAttribute('style', /daymark-look-mono/);
+		await openMediaSheet(page);
+		await expect(page.locator('[data-edit-look]')).toHaveCount(8);
+		await expect(page.locator('[data-edit-look="mono"]')).toHaveAttribute('aria-pressed', 'true');
+		await page.locator('[data-sheet-done]').click();
+	} finally {
+		await page.context().setOffline(false);
+	}
+});
+
+// Done stays at the bottom of the sheet. On a short screen the box being
+// typed in must still be brought into view above it, not left under it.
+test('photo sheet: the alt text box is not hidden under Done on a short screen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 600 });
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await openMediaSheet(page);
+	await page.locator('#daymark-media-alt').focus();
+	await expect
+		.poll(async () =>
+			page.evaluate(() => {
+				const box = document.querySelector('#daymark-media-alt').getBoundingClientRect();
+				const actions = document.querySelector('[data-sheet-actions]').getBoundingClientRect();
+				const panel = document.querySelector('.daymark-sheet__panel').getBoundingClientRect();
+				return box.top >= panel.top && box.bottom <= actions.top + 1;
+			})
+		)
+		.toBe(true);
+});
+
+// Where the site's image library can't make filters, the sheet is as it
+// was before them: the shape row, with no switch.
+test('photo sheet: a site that cannot make filters shows the shape row alone', async ({ page }) => {
+	await page.addInitScript(() => {
+		let stored;
+		Object.defineProperty(window, 'daymarkApp', {
+			configurable: true,
+			get: () => stored,
+			set: (value) => {
+				if (value && typeof value === 'object') {
+					value.interactionHintsSeen = ['launcher', 'checkin', 'microphone'];
+					value.timelinePosition = null;
+					if (value.imageEdit) {
+						value.imageEdit.looks = [];
+						value.imageEdit.lookTypes = [];
+					}
+				}
+				stored = value;
+			},
+		});
+	});
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await openMediaSheet(page);
+	await expect(page.locator('[data-edit-tab]')).toHaveCount(0);
+	await expect(page.locator('[data-sheet-looks]')).toHaveCount(0);
+	await expect(page.getByRole('group', { name: 'Shape' })).toBeVisible();
+});
+
+// A translated filter name can be much longer than its tile is wide. It is
+// cut short, and the row keeps its height.
+test('photo sheet: a long filter name is cut, not wrapped', async ({ page }) => {
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await openMediaSheet(page);
+	const look = page.locator('[data-edit-look="vivid"]');
+	// With one photo on the Mark there is no "every photo" to offer.
+	await look.click();
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
+	const height = (await look.boundingBox()).height;
+	await look.locator('span').evaluate((el) => {
+		el.textContent = 'Außergewöhnlich lebendig';
+	});
+	const box = await look.boundingBox();
+	expect(box.width).toBeLessThanOrEqual(72);
+	expect(Math.abs(box.height - height)).toBeLessThan(0.5);
+	expect(await look.locator('span').evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+});
+
+// A site that says it could not make a filter: every save that names one
+// of `looks` (all of them when empty) is answered as the site answers
+// when its image library fails on that photo. Added before the page
+// loads, since a route added later can miss requests once the service
+// worker controls the page.
+async function answerLooksNotMade(page, { looks = [], delay = 0 } = {}) {
+	await page.route(
+		(url) => /\/wp-json\/daymark\/v1\/marks(\/\d+)?$/.test(url.pathname),
+		async (route) => {
+			const request = route.request();
+			const found = /name="media_edits"\r\n\r\n([^\r]+)/.exec(request.postData() || '');
+			if ('POST' !== request.method() || !found) {
+				await route.continue();
+				return;
+			}
+			const edits = JSON.parse(found[1]);
+			const ids = Object.keys(edits)
+				.filter((id) => {
+					const look = edits[id].look || 'original';
+					return 'original' !== look && (!looks.length || looks.includes(look));
+				})
+				.map(Number);
+			const response = await route.fetch();
+			const body = await response.json();
+			if (delay) {
+				await new Promise((resolve) => setTimeout(resolve, delay));
+			}
+			await route.fulfill({ response, json: Object.assign(body, { looks_not_made: ids }) });
+		}
+	);
+}
+
+// The site tried and could not make a filter (its image library failed
+// on that one photo). The save still goes through; the preview stops
+// showing a filter the photo doesn't have, and the composer says so.
+test('composer: a filter the site could not make is dropped from the preview', async ({ page }) => {
+	const caption = `E2E filter not made ${RUN_ID}`;
+
+	await loginAs(page);
+	await answerLooksNotMade(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-mono/);
+	// The sheet is still open when the answer comes: it follows.
+	await expect(page.locator('[data-create-status]')).toHaveText("The filter couldn't be added to 1 photo.", {
+		timeout: 15000,
+	});
+	await expect(page.locator('[data-sheet-preview]')).not.toHaveAttribute('style', /daymark-look/);
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-look="mono"]')).toHaveAttribute('aria-pressed', 'false');
+	await page.locator('[data-sheet-done]').click();
+	await expect(page.locator('[data-create-status]')).toHaveText("The filter couldn't be added to 1 photo.");
+	await expect(page.locator('.daymark-strip__thumb').first()).not.toHaveAttribute('style', /daymark-look/);
+});
+
+// A second pick while the first save is on its way: the answer about the
+// first filter must not take the second one off.
+test('composer: a filter picked while a save is on its way is kept', async ({ page }) => {
+	const caption = `E2E filter second pick ${RUN_ID}`;
+
+	await loginAs(page);
+	// Only Black and white fails, and its answer takes a while.
+	await answerLooksNotMade(page, { looks: ['mono'], delay: 1500 });
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await page.waitForRequest((r) => (r.postData() || '').includes('"look":"mono"'));
+	await page.locator('[data-edit-look="warm"]').click();
+	// The save after it carries Warm, and the site makes it.
+	await expect
+		.poll(
+			async () => {
+				const mark = await findMarkByCaption(page, caption);
+				return mark && mark.media[0].edit ? mark.media[0].edit.look : '';
+			},
+			{ timeout: 30000 }
+		)
+		.toBe('warm');
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-warm/);
+	await expect(page.locator('[data-edit-look="warm"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-create-status]')).toHaveText('');
+});
+
+// Publish closes the composer before the site answers, so the message
+// that says "Published." is where a filter that wasn't made is told.
+test('composer: Publish says when a filter could not be added', async ({ page }) => {
+	const caption = `E2E filter publish ${RUN_ID}`;
+
+	await loginAs(page);
+	await answerLooksNotMade(page, { looks: ['bold'] });
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="bold"]').click();
+	await page.locator('[data-sheet-done]').click();
+	await page.locator('[data-action="publish"]').click();
+	await expect(messageBar(page)).toContainText("Published. The filter couldn't be added to 1 photo.", {
+		timeout: 20000,
+	});
 });
 
 // The photo strip: picked photos show as thumbnails under the caption, each

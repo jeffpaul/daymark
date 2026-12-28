@@ -1,9 +1,10 @@
 <?php
 /**
- * Crop and rotate for a Mark's photos.
+ * Crop, rotate and filters for a Mark's photos.
  *
  * The composer's photo sheet offers a shape (Original, Square, Tall, Wide,
- * cut from the middle) and Rotate. The app only previews the result; every
+ * cut from the middle), Rotate, and a filter, which the code calls a look
+ * (see Daymark_Image_Looks). The app only previews the result; every
  * Mark save names the edit each photo should have, and the edit is made
  * here with WordPress's own image editor, the way the Media Library's
  * "Edit Image" does it: a new file beside the original, new sizes, and the
@@ -13,7 +14,9 @@
  *
  * An edit always starts from the file the photo had before Daymark's first
  * edit, never from an earlier edit, so changing the shape twice doesn't
- * crop twice. See the "Crop and rotate in the photo sheet" decision row.
+ * crop twice, and a second look isn't laid over the first. See the "Crop
+ * and rotate in the photo sheet" and "Photo filters in the photo sheet"
+ * decision rows.
  *
  * @package Daymark
  */
@@ -23,7 +26,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Makes the photo sheet's crop and rotate on the site.
+ * Makes the photo sheet's crop, rotate and look on the site.
  */
 class Daymark_Image_Edit {
 
@@ -56,15 +59,30 @@ class Daymark_Image_Edit {
 	private const CANDIDATE_TYPES = array( 'image/jpeg', 'image/png', 'image/webp', 'image/avif' );
 
 	/**
-	 * Tidy one edit to a known shape and a clockwise quarter turn.
+	 * What an image editor must be able to do to make an edit with a look.
 	 *
-	 * @param mixed $raw An edit: `shape` and `rotate` (degrees clockwise).
-	 * @return array{shape: string, rotate: int}
+	 * @var string[]
+	 */
+	private const LOOK_METHODS = array( 'rotate', 'crop', 'save', 'daymark_look' );
+
+	/**
+	 * The photos whose look the last apply_map() was asked for and did not make.
+	 *
+	 * @var int[]
+	 */
+	private static $looks_not_made = array();
+
+	/**
+	 * Tidy one edit to a known shape, a clockwise quarter turn and a known look.
+	 *
+	 * @param mixed $raw An edit: `shape`, `rotate` (degrees clockwise) and `look`.
+	 * @return array{shape: string, rotate: int, look: string}
 	 */
 	public static function sanitize( $raw ): array {
 		$edit = array(
 			'shape'  => 'original',
 			'rotate' => 0,
+			'look'   => Daymark_Image_Looks::NONE,
 		);
 
 		if ( ! is_array( $raw ) ) {
@@ -83,6 +101,8 @@ class Daymark_Image_Edit {
 		if ( 0 === $rotate % 90 ) {
 			$edit['rotate'] = ( ( $rotate % 360 ) + 360 ) % 360;
 		}
+
+		$edit['look'] = Daymark_Image_Looks::sanitize( $raw['look'] ?? null );
 
 		return $edit;
 	}
@@ -145,12 +165,90 @@ class Daymark_Image_Edit {
 	}
 
 	/**
-	 * What the app needs to know: which picked photos get the controls.
+	 * The image editors that can make a look, in place of the site's own.
 	 *
-	 * @return array{types: string[]}
+	 * A callback for `wp_image_editors`, added only around Daymark's own
+	 * calls and removed straight after. It keeps the site's choice and its
+	 * order: WordPress's Imagick editor (or one built on it) becomes
+	 * Daymark's Imagick editor, its GD editor becomes Daymark's GD editor,
+	 * and anything else is dropped, since Daymark can't make a look with it.
+	 * An editor the site removed is never brought back.
+	 *
+	 * @param mixed $editors The site's image editor classes.
+	 * @return string[]
+	 */
+	public static function look_editors( $editors ): array {
+		require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
+		require_once ABSPATH . WPINC . '/class-wp-image-editor-gd.php';
+		require_once ABSPATH . WPINC . '/class-wp-image-editor-imagick.php';
+		require_once DAYMARK_PLUGIN_DIR . 'includes/class-image-editor-gd.php';
+		require_once DAYMARK_PLUGIN_DIR . 'includes/class-image-editor-imagick.php';
+
+		$ours = array();
+
+		foreach ( (array) $editors as $editor ) {
+			if ( ! is_string( $editor ) ) {
+				continue;
+			}
+
+			if ( is_a( $editor, 'WP_Image_Editor_Imagick', true ) ) {
+				$ours[] = 'Daymark_Image_Editor_Imagick';
+			} elseif ( is_a( $editor, 'WP_Image_Editor_GD', true ) ) {
+				$ours[] = 'Daymark_Image_Editor_GD';
+			}
+		}
+
+		return array_values( array_unique( $ours ) );
+	}
+
+	/**
+	 * The photo types this site can give a look: the ones it can edit and
+	 * has a look-making editor for.
+	 *
+	 * @return string[]
+	 */
+	public static function lookable_types(): array {
+		$editable = self::editable_types();
+
+		if ( ! $editable ) {
+			return array();
+		}
+
+		add_filter( 'wp_image_editors', array( self::class, 'look_editors' ), PHP_INT_MAX );
+
+		$lookable = array_values(
+			array_filter(
+				$editable,
+				static function ( string $mime ): bool {
+					return wp_image_editor_supports(
+						array(
+							'mime_type' => $mime,
+							'methods'   => self::LOOK_METHODS,
+						)
+					);
+				}
+			)
+		);
+
+		remove_filter( 'wp_image_editors', array( self::class, 'look_editors' ), PHP_INT_MAX );
+
+		return $lookable;
+	}
+
+	/**
+	 * What the app needs to know: which picked photos get the shape and
+	 * turn controls, which can take a look, and the looks themselves.
+	 *
+	 * @return array{types: string[], lookTypes: string[], looks: array}
 	 */
 	public static function app_config(): array {
-		return array( 'types' => self::editable_types() );
+		$look_types = self::lookable_types();
+
+		return array(
+			'types'     => self::editable_types(),
+			'lookTypes' => $look_types,
+			'looks'     => $look_types ? Daymark_Image_Looks::app_config() : array(),
+		);
 	}
 
 	/**
@@ -165,15 +263,40 @@ class Daymark_Image_Edit {
 	}
 
 	/**
-	 * A photo's edit, for the composer: whether it can be edited, and when
-	 * Daymark has edited it, that edit and the address of the picture from
-	 * before it (which the app previews other shapes from).
+	 * Whether an attachment is a photo this site can give a look.
 	 *
 	 * @param int $attachment_id Attachment ID.
-	 * @return array{editable: bool, edit?: array{shape: string, rotate: int}, original?: string}
+	 * @return bool
+	 */
+	public static function can_look( int $attachment_id ): bool {
+		return wp_attachment_is_image( $attachment_id )
+			&& in_array( (string) get_post_mime_type( $attachment_id ), self::lookable_types(), true );
+	}
+
+	/**
+	 * The photos whose look the last apply_map() was asked for and did not
+	 * make, so a save's answer can tell the app to stop previewing it.
+	 *
+	 * @return int[] Attachment IDs.
+	 */
+	public static function looks_not_made(): array {
+		return self::$looks_not_made;
+	}
+
+	/**
+	 * A photo's edit, for the composer: whether it can be edited and whether
+	 * it can take a look, and when Daymark has edited it, that edit and the
+	 * address of the picture from before it (which the app previews other
+	 * shapes and looks from).
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array{editable: bool, lookable: bool, edit?: array{shape: string, rotate: int, look: string}, original?: string}
 	 */
 	public static function describe( int $attachment_id ): array {
-		$described = array( 'editable' => self::can_edit( $attachment_id ) );
+		$described = array(
+			'editable' => self::can_edit( $attachment_id ),
+			'lookable' => self::can_look( $attachment_id ),
+		);
 		$applied   = self::applied( $attachment_id );
 
 		if ( null === $applied ) {
@@ -183,6 +306,7 @@ class Daymark_Image_Edit {
 		$described['edit'] = array(
 			'shape'  => $applied['shape'],
 			'rotate' => $applied['rotate'],
+			'look'   => $applied['look'],
 		);
 
 		// A size big enough for the sheet's preview, else the file itself.
@@ -209,12 +333,16 @@ class Daymark_Image_Edit {
 	 *
 	 * A photo the map doesn't name is left as it is. Nothing here ever
 	 * stops a save: an edit that can't be made leaves the photo unchanged.
+	 * A photo that was asked for a look and doesn't have it afterwards is
+	 * remembered for looks_not_made().
 	 *
 	 * @param mixed $raw         Edits keyed by attachment ID (array or JSON string).
 	 * @param int[] $allowed_ids The Mark's media: the only attachments an edit may touch.
 	 * @return void
 	 */
 	public static function apply_map( $raw, array $allowed_ids ): void {
+		self::$looks_not_made = array();
+
 		if ( is_string( $raw ) ) {
 			$decoded = json_decode( $raw, true );
 			$raw     = is_array( $decoded ) ? $decoded : null;
@@ -229,8 +357,19 @@ class Daymark_Image_Edit {
 		foreach ( $raw as $id => $edit ) {
 			$id = absint( $id );
 
-			if ( $id && in_array( $id, $allowed_ids, true ) && current_user_can( 'edit_post', $id ) ) {
-				self::apply( $id, self::sanitize( $edit ) );
+			if ( ! $id || ! in_array( $id, $allowed_ids, true ) || ! current_user_can( 'edit_post', $id ) ) {
+				continue;
+			}
+
+			$edit = self::sanitize( $edit );
+
+			self::apply( $id, $edit );
+
+			$applied  = self::applied( $id );
+			$look_now = null !== $applied ? $applied['look'] : Daymark_Image_Looks::NONE;
+
+			if ( $look_now !== $edit['look'] ) {
+				self::$looks_not_made[] = $id;
 			}
 		}
 	}
@@ -238,15 +377,23 @@ class Daymark_Image_Edit {
 	/**
 	 * Give a photo an edit. Returns whether its file changed.
 	 *
-	 * @param int                               $attachment_id Attachment ID.
-	 * @param array{shape: string, rotate: int} $edit          A tidied edit (see sanitize()).
+	 * A look asked of a photo that can't take one is dropped from the edit,
+	 * and the shape and turn are still made.
+	 *
+	 * @param int                                             $attachment_id Attachment ID.
+	 * @param array{shape: string, rotate: int, look: string} $edit          A tidied edit (see sanitize()).
 	 * @return bool
 	 */
 	public static function apply( int $attachment_id, array $edit ): bool {
-		$edit     = self::sanitize( $edit );
+		$edit = self::sanitize( $edit );
+
+		if ( Daymark_Image_Looks::NONE !== $edit['look'] && ! self::can_look( $attachment_id ) ) {
+			$edit['look'] = Daymark_Image_Looks::NONE;
+		}
+
 		$applied  = self::applied( $attachment_id );
-		$no_edit  = 'original' === $edit['shape'] && 0 === $edit['rotate'];
-		$same_now = null !== $applied && $applied['shape'] === $edit['shape'] && $applied['rotate'] === $edit['rotate'];
+		$no_edit  = 'original' === $edit['shape'] && 0 === $edit['rotate'] && Daymark_Image_Looks::NONE === $edit['look'];
+		$same_now = null !== $applied && $applied['shape'] === $edit['shape'] && $applied['rotate'] === $edit['rotate'] && $applied['look'] === $edit['look'];
 
 		// Nothing asked of a photo Daymark never edited, or the edit it
 		// already has.
@@ -335,6 +482,7 @@ class Daymark_Image_Edit {
 				array(
 					'shape'  => $edit['shape'],
 					'rotate' => $edit['rotate'],
+					'look'   => $edit['look'],
 					'file'   => wp_basename( $saved['path'] ),
 					'mime'   => null !== $applied ? $applied['mime'] : (string) get_post_mime_type( $attachment_id ),
 					'before' => $before,
@@ -349,7 +497,7 @@ class Daymark_Image_Edit {
 	 * The edit Daymark made to a photo, or null when it made none.
 	 *
 	 * @param int $attachment_id Attachment ID.
-	 * @return array{shape: string, rotate: int, file: string, mime: string, before: array<string, mixed>}|null
+	 * @return array{shape: string, rotate: int, look: string, file: string, mime: string, before: array<string, mixed>}|null
 	 */
 	private static function applied( int $attachment_id ): ?array {
 		$stored = get_post_meta( $attachment_id, self::META, true );
@@ -363,6 +511,7 @@ class Daymark_Image_Edit {
 		return array(
 			'shape'  => $edit['shape'],
 			'rotate' => $edit['rotate'],
+			'look'   => $edit['look'],
 			'file'   => (string) $stored['file'],
 			'mime'   => (string) ( $stored['mime'] ?? '' ),
 			'before' => $stored['before'],
@@ -370,15 +519,27 @@ class Daymark_Image_Edit {
 	}
 
 	/**
-	 * Turn and crop a file into a new one beside it.
+	 * Turn and crop a file, and give it its look, into a new one beside it.
 	 *
-	 * @param string                            $source The file to start from.
-	 * @param array{shape: string, rotate: int} $edit   The edit.
-	 * @param string                            $mime   The photo's type.
+	 * The order is turn, cut, look, then one save. An edit with a look is
+	 * made with one of Daymark's look-making editors (see look_editors());
+	 * an edit without one uses the site's editor as it is.
+	 *
+	 * @param string                                          $source The file to start from.
+	 * @param array{shape: string, rotate: int, look: string} $edit   The edit.
+	 * @param string                                          $mime   The photo's type.
 	 * @return array{path: string, mime-type: string}|null Null when the edit couldn't be made.
 	 */
 	private static function make_edit( string $source, array $edit, string $mime ): ?array {
-		$editor = wp_get_image_editor( $source );
+		$steps = Daymark_Image_Looks::steps( $edit['look'] );
+
+		if ( $steps ) {
+			add_filter( 'wp_image_editors', array( self::class, 'look_editors' ), PHP_INT_MAX );
+			$editor = wp_get_image_editor( $source, array( 'methods' => self::LOOK_METHODS ) );
+			remove_filter( 'wp_image_editors', array( self::class, 'look_editors' ), PHP_INT_MAX );
+		} else {
+			$editor = wp_get_image_editor( $source );
+		}
 
 		if ( is_wp_error( $editor ) ) {
 			return null;
@@ -393,6 +554,10 @@ class Daymark_Image_Edit {
 		$box  = self::crop_box( (int) ( $size['width'] ?? 0 ), (int) ( $size['height'] ?? 0 ), $edit['shape'] );
 
 		if ( null !== $box && is_wp_error( $editor->crop( $box[0], $box[1], $box[2], $box[3] ) ) ) {
+			return null;
+		}
+
+		if ( $steps && true !== $editor->daymark_look( $steps ) ) {
 			return null;
 		}
 

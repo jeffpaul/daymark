@@ -134,12 +134,28 @@ class Test_Image_Edit extends WP_UnitTestCase {
 		return $rgb['red'] > $rgb['blue'] ? 'red' : 'blue';
 	}
 
+	/**
+	 * The red, green and blue at a point of the attachment's file.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @param int $x             X.
+	 * @param int $y             Y.
+	 * @return int[]
+	 */
+	private function rgb_at( int $attachment_id, int $x, int $y ): array {
+		$image = imagecreatefrompng( (string) get_attached_file( $attachment_id ) );
+		$rgb   = imagecolorsforindex( $image, imagecolorat( $image, $x, $y ) );
+
+		return array( $rgb['red'], $rgb['green'], $rgb['blue'] );
+	}
+
 	/** An edit is tidied to a known shape and a quarter turn. */
 	public function test_an_edit_is_tidied_to_a_known_shape_and_quarter_turn(): void {
 		$this->assertSame(
 			array(
 				'shape'  => 'square',
 				'rotate' => 90,
+				'look'   => 'original',
 			),
 			Daymark_Image_Edit::sanitize(
 				array(
@@ -152,6 +168,7 @@ class Test_Image_Edit extends WP_UnitTestCase {
 			array(
 				'shape'  => 'original',
 				'rotate' => 0,
+				'look'   => 'original',
 			),
 			Daymark_Image_Edit::sanitize(
 				array(
@@ -164,6 +181,7 @@ class Test_Image_Edit extends WP_UnitTestCase {
 			array(
 				'shape'  => 'tall',
 				'rotate' => 270,
+				'look'   => 'original',
 			),
 			Daymark_Image_Edit::sanitize(
 				array(
@@ -176,6 +194,7 @@ class Test_Image_Edit extends WP_UnitTestCase {
 			array(
 				'shape'  => 'original',
 				'rotate' => 0,
+				'look'   => 'original',
 			),
 			Daymark_Image_Edit::sanitize( 'nonsense' )
 		);
@@ -331,7 +350,14 @@ class Test_Image_Edit extends WP_UnitTestCase {
 		$meta['image_meta']['created_timestamp'] = 1700000000;
 		wp_update_attachment_metadata( $attachment_id, $meta );
 
-		$this->save_with_edit( $post_id, $attachment_id, array( 'rotate' => 180 ) );
+		$this->save_with_edit(
+			$post_id,
+			$attachment_id,
+			array(
+				'rotate' => 180,
+				'look'   => 'vivid',
+			)
+		);
 
 		$after = wp_get_attachment_metadata( $attachment_id );
 
@@ -382,6 +408,14 @@ class Test_Image_Edit extends WP_UnitTestCase {
 	public function test_a_gif_is_not_edited(): void {
 		$this->assertNotContains( 'image/gif', Daymark_Image_Edit::editable_types() );
 		$this->assertContains( 'image/png', Daymark_Image_Edit::editable_types() );
+		$this->assertNotContains( 'image/gif', Daymark_Image_Edit::lookable_types() );
+
+		$tmp   = wp_tempnam( 'daymark-edit-' ) . '.gif';
+		$image = imagecreatetruecolor( 20, 20 );
+		imagegif( $image, $tmp );
+		$gif = (int) self::factory()->attachment->create_upload_object( $tmp );
+
+		$this->assertFalse( Daymark_Image_Edit::can_look( $gif ) );
 	}
 
 	/** The composer is told each photo's edit and where its original is. */
@@ -418,6 +452,7 @@ class Test_Image_Edit extends WP_UnitTestCase {
 			array(
 				'shape'  => 'tall',
 				'rotate' => 0,
+				'look'   => 'original',
 			),
 			$media['edit']
 		);
@@ -440,5 +475,260 @@ class Test_Image_Edit extends WP_UnitTestCase {
 	/** The app is told which photo types the site can edit. */
 	public function test_app_config_lists_editable_types(): void {
 		$this->assertSame( Daymark_Image_Edit::editable_types(), Daymark_Routes::build_app_config()['imageEdit']['types'] );
+	}
+
+	/** An edit's look is tidied to one this site knows. */
+	public function test_an_edit_is_tidied_to_a_known_look(): void {
+		$this->assertSame( 'vivid', Daymark_Image_Edit::sanitize( array( 'look' => 'vivid' ) )['look'] );
+		$this->assertSame( 'original', Daymark_Image_Edit::sanitize( array( 'look' => 'sepia' ) )['look'] );
+		$this->assertSame( 'original', Daymark_Image_Edit::sanitize( array( 'shape' => 'square' ) )['look'] );
+	}
+
+	/** A look changes the photo's colours and nothing else; Original undoes it. */
+	public function test_a_look_changes_the_photo_and_original_puts_it_back(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$before                  = get_attached_file( $photo );
+
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		list( $r, $g, $b ) = $this->rgb_at( $photo, 100, 100 ); // Was pure red.
+		$this->assertEqualsWithDelta( $r, $g, 2 );
+		$this->assertEqualsWithDelta( $r, $b, 2 );
+		$this->assertSame( array( 400, 200 ), $this->size_of( $photo ) );
+		$this->assertSame( array(), Daymark_Image_Edit::looks_not_made() );
+		$this->assertSame( 'mono', get_post_meta( $photo, Daymark_Image_Edit::META, true )['look'] );
+
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'original' ) );
+		$this->assertSame( $before, get_attached_file( $photo ) );
+		$this->assertSame( 'red', $this->color_at( $photo, 100, 100 ) );
+		$this->assertSame( '', get_post_meta( $photo, Daymark_Image_Edit::META, true ) );
+	}
+
+	/** The look is made on the photo after it is cut. */
+	public function test_a_look_is_made_after_the_crop(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit(
+			$post_id,
+			$photo,
+			array(
+				'shape' => 'square',
+				'look'  => 'mono',
+			)
+		);
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		list( $r, $g ) = $this->rgb_at( $photo, 50, 100 );
+		$this->assertEqualsWithDelta( $r, $g, 2 );
+	}
+
+	/** A second look is made from the original, not on top of the first. */
+	public function test_a_second_look_starts_from_the_original(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'warm' ) );
+		list( $r, , $b ) = $this->rgb_at( $photo, 100, 100 );
+		$this->assertGreaterThan( $b + 100, $r ); // Red again, not gray made warm.
+	}
+
+	/** Changing only the look of a cropped photo keeps the crop. */
+	public function test_a_look_can_change_while_the_crop_stays(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit( $post_id, $photo, array( 'shape' => 'square' ) );
+		$this->save_with_edit(
+			$post_id,
+			$photo,
+			array(
+				'shape' => 'square',
+				'look'  => 'mono',
+			)
+		);
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		list( $r, $g ) = $this->rgb_at( $photo, 50, 100 );
+		$this->assertEqualsWithDelta( $r, $g, 2 );
+
+		// And taking the look off again keeps the crop and brings the colour back.
+		$this->save_with_edit( $post_id, $photo, array( 'shape' => 'square' ) );
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		$this->assertSame( 'red', $this->color_at( $photo, 50, 100 ) );
+	}
+
+	/** The same look asked for again changes nothing. */
+	public function test_same_look_again_leaves_the_file_alone(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		$file = get_attached_file( $photo );
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		$this->assertSame( $file, get_attached_file( $photo ) );
+	}
+
+	/** Looks use the image library the site chose, and no other. */
+	public function test_a_sites_choice_of_image_library_is_respected(): void {
+		$this->assertSame( array( 'Daymark_Image_Editor_GD' ), Daymark_Image_Edit::look_editors( array( 'WP_Image_Editor_GD' ) ) );
+		$this->assertSame( array( 'Daymark_Image_Editor_Imagick', 'Daymark_Image_Editor_GD' ), Daymark_Image_Edit::look_editors( array( 'WP_Image_Editor_Imagick', 'WP_Image_Editor_GD' ) ) );
+		$this->assertSame( array(), Daymark_Image_Edit::look_editors( array( 'Some_Other_Editor' ) ) );
+	}
+
+	/** A site that uses only GD gets its looks from GD. */
+	public function test_a_look_is_made_with_gd_when_that_is_the_sites_library(): void {
+		$only_gd = static function (): array {
+			return array( 'WP_Image_Editor_GD' );
+		};
+
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		add_filter( 'wp_image_editors', $only_gd );
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		remove_filter( 'wp_image_editors', $only_gd );
+
+		list( $r, $g, $b ) = $this->rgb_at( $photo, 100, 100 );
+		$this->assertEqualsWithDelta( $r, $g, 2 );
+		$this->assertEqualsWithDelta( $r, $b, 2 );
+		$this->assertSame( array(), Daymark_Image_Edit::looks_not_made() );
+		$this->assertFalse( has_filter( 'wp_image_editors', array( 'Daymark_Image_Edit', 'look_editors' ) ) );
+	}
+
+	/** A crop saved before looks existed reads as a crop with no look. */
+	public function test_a_photo_cropped_before_looks_existed_keeps_its_crop(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit( $post_id, $photo, array( 'shape' => 'square' ) );
+		$stored = get_post_meta( $photo, Daymark_Image_Edit::META, true );
+		unset( $stored['look'] );
+		update_post_meta( $photo, Daymark_Image_Edit::META, wp_slash( $stored ) );
+
+		$this->assertSame(
+			array(
+				'shape'  => 'square',
+				'rotate' => 0,
+				'look'   => 'original',
+			),
+			Daymark_Image_Edit::describe( $photo )['edit']
+		);
+		$this->save_with_edit(
+			$post_id,
+			$photo,
+			array(
+				'shape' => 'square',
+				'look'  => 'nonsense',
+			)
+		);
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		$this->assertSame( array(), Daymark_Image_Edit::looks_not_made() );
+	}
+
+	/** A save that names no look, as an older queued save does, keeps the crop and reports nothing. */
+	public function test_a_save_with_no_look_is_not_reported(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$this->save_with_edit( $post_id, $photo, array( 'shape' => 'square' ) );
+
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		$this->assertSame( array(), Daymark_Image_Edit::looks_not_made() );
+	}
+
+	/** A look the site can't make leaves the photo alone and is reported. */
+	public function test_a_look_the_site_cannot_make_is_reported(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+		$before                  = get_attached_file( $photo );
+		add_filter( 'wp_image_editors', '__return_empty_array' );
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		remove_filter( 'wp_image_editors', '__return_empty_array' );
+
+		$this->assertSame( array( $photo ), Daymark_Image_Edit::looks_not_made() );
+		$this->assertSame( $before, get_attached_file( $photo ) );
+
+		// The next save, which makes it, clears the report.
+		$this->save_with_edit( $post_id, $photo, array( 'look' => 'mono' ) );
+		$this->assertSame( array(), Daymark_Image_Edit::looks_not_made() );
+	}
+
+	/** Where only the look can't be made, the shape still is, and the look is reported. */
+	public function test_the_shape_is_made_when_only_the_look_cannot_be(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+
+		// An image library Daymark has no look-making version of: WordPress can crop with it, Daymark can't give a look.
+		require_once ABSPATH . WPINC . '/class-wp-image-editor.php';
+		require_once ABSPATH . WPINC . '/class-wp-image-editor-gd.php';
+		require_once __DIR__ . '/class-plain-image-editor-stub.php';
+
+		$plain = static function (): array {
+			return array( 'Daymark_Test_Plain_Image_Editor' );
+		};
+
+		add_filter( 'wp_image_editors', $plain );
+		$this->assertFalse( Daymark_Image_Edit::can_look( $photo ) );
+		$this->assertFalse( Daymark_Image_Edit::describe( $photo )['lookable'] );
+		$this->assertSame( array(), Daymark_Image_Edit::app_config()['looks'] );
+		$this->save_with_edit(
+			$post_id,
+			$photo,
+			array(
+				'shape' => 'square',
+				'look'  => 'mono',
+			)
+		);
+		remove_filter( 'wp_image_editors', $plain );
+
+		$this->assertSame( array( 200, 200 ), $this->size_of( $photo ) );
+		$this->assertSame( 'red', $this->color_at( $photo, 50, 100 ) );
+		$this->assertSame( 'original', get_post_meta( $photo, Daymark_Image_Edit::META, true )['look'] );
+		$this->assertSame( array( $photo ), Daymark_Image_Edit::looks_not_made() );
+	}
+
+	/** The app is told which photos can take a look, and gets the looks. */
+	public function test_the_app_is_told_what_can_take_a_look(): void {
+		$config = Daymark_Image_Edit::app_config();
+		$this->assertContains( 'image/png', $config['lookTypes'] );
+		$this->assertSame( array( 'vivid', 'warm', 'cool', 'bright', 'fade', 'bold', 'mono' ), array_column( $config['looks'], 'id' ) );
+		$this->assertSame( $config['looks'], Daymark_Routes::build_app_config()['imageEdit']['looks'] );
+
+		list( , $photo ) = $this->draft_with_photo();
+		$this->assertTrue( Daymark_Image_Edit::describe( $photo )['lookable'] );
+	}
+
+	/** A save's answer names the photos whose look was not made. */
+	public function test_a_save_answers_with_looks_not_made(): void {
+		list( $post_id, $photo ) = $this->draft_with_photo();
+
+		$save = function () use ( $post_id, $photo ) {
+			$request = new WP_REST_Request( 'POST', '/daymark/v1/marks/' . $post_id );
+			$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+			$request->set_body_params(
+				array(
+					'caption'     => 'A wide photo',
+					'status'      => 'draft',
+					'media_edits' => wp_json_encode( array( (string) $photo => array( 'look' => 'mono' ) ) ),
+				)
+			);
+
+			$response = rest_get_server()->dispatch( $request );
+			$this->assertSame( 200, $response->get_status() );
+
+			return $response->get_data();
+		};
+
+		add_filter( 'wp_image_editors', '__return_empty_array' );
+		$this->assertSame( array( $photo ), $save()['looks_not_made'] );
+		remove_filter( 'wp_image_editors', '__return_empty_array' );
+
+		$this->assertSame( array(), $save()['looks_not_made'] );
+
+		$request = new WP_REST_Request( 'GET', '/daymark/v1/marks/' . $post_id );
+		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+		$media = rest_get_server()->dispatch( $request )->get_data()['media'][0];
+
+		$this->assertTrue( $media['lookable'] );
+		$this->assertSame( 'mono', $media['edit']['look'] );
+	}
+
+	/** A new Mark's answer says so too. */
+	public function test_a_new_mark_answers_with_looks_not_made(): void {
+		$request = new WP_REST_Request( 'POST', '/daymark/v1/marks' );
+		$request->set_header( 'X-WP-Nonce', wp_create_nonce( 'wp_rest' ) );
+		$request->set_body_params(
+			array(
+				'caption' => 'No photo at all',
+				'status'  => 'draft',
+			)
+		);
+
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertSame( 201, $response->get_status() );
+		$this->assertSame( array(), $response->get_data()['looks_not_made'] );
 	}
 }

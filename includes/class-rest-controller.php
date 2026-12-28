@@ -1963,6 +1963,10 @@ class Daymark_REST_Controller extends WP_REST_Controller {
 		// Daymark_Publisher::claim_first_mark().
 		$summary['first_mark'] = ! $is_autosave && Daymark_Publisher::claim_first_mark( (int) $post_id );
 
+		// The photos a filter was asked for and couldn't be made on, so the
+		// app stops previewing it. See Daymark_Image_Edit::looks_not_made().
+		$summary['looks_not_made'] = Daymark_Image_Edit::looks_not_made();
+
 		$response = rest_ensure_response( $summary );
 		$response->set_status( 201 );
 
@@ -4501,6 +4505,9 @@ class Daymark_REST_Controller extends WP_REST_Controller {
 
 		// See create_mark()'s matching comment.
 		$summary['first_mark'] = ! $is_autosave && ! $was_published && Daymark_Publisher::claim_first_mark( (int) $result );
+
+		// See create_mark()'s matching comment.
+		$summary['looks_not_made'] = Daymark_Image_Edit::looks_not_made();
 
 		return rest_ensure_response( $summary );
 	}

@@ -2154,14 +2154,24 @@
 	// automatically for any other format, such as AVIF.
 	const VISION_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 
-	// Crop and rotate (the photo sheet, MediaSheet.editMarkup()). A photo's
-	// edit is { shape, rotate }: one of the shapes below or 'original', and a
-	// clockwise quarter turn (0, 90, 180, 270). The app only previews it, by
-	// turning and framing the picture it already has; the site makes the
-	// edit when a save names it in media_edits (Daymark_Image_Edit), always
-	// from the photo as it was first, so the original is never lost.
+	// Crop, rotate and filters (the photo sheet, MediaSheet.editMarkup()). A
+	// photo's edit is { shape, rotate, look }: one of the shapes below or
+	// 'original', a clockwise quarter turn (0, 90, 180, 270), and a look,
+	// which is what the code calls a filter ('original' for none). The app
+	// only previews it, by turning and framing the picture it already has
+	// and drawing the look's colours over it; the site makes the edit when
+	// a save names it in media_edits (Daymark_Image_Edit), always from the
+	// photo as it was first, so the original is never lost.
 	// Width divided by height for each shape.
 	const EDIT_SHAPE_RATIOS = { square: 1, tall: 4 / 5, wide: 16 / 9 };
+
+	// The looks this site can make, in the order they are shown: each an id
+	// and its recipe as colour steps (Daymark_Image_Looks::app_config()).
+	// None when the site's image library can't make them.
+	function lookList() {
+		const looks = config.imageEdit && config.imageEdit.looks;
+		return Array.isArray(looks) ? looks : [];
+	}
 
 	// The edit on a picked file or a draft's photo; no edit when it has none.
 	function mediaEditOf(ref) {
@@ -2169,7 +2179,110 @@
 		return {
 			shape: Object.prototype.hasOwnProperty.call(EDIT_SHAPE_RATIOS, edit.shape) ? edit.shape : 'original',
 			rotate: [90, 180, 270].includes(edit.rotate) ? edit.rotate : 0,
+			look: lookList().some((look) => look.id === edit.look) ? edit.look : 'original',
 		};
+	}
+
+	// Each look as an SVG colour filter, in one hidden <svg> on the page,
+	// made the first time a look is shown. A picture previews a look by
+	// pointing its `filter` style at one of these. The numbers come from the
+	// site, so the preview and the photo the site makes share one recipe.
+	function ensureLookFilters() {
+		if (document.getElementById('daymark-look-filters')) {
+			return;
+		}
+		const NS = 'http://www.w3.org/2000/svg';
+		const svg = document.createElementNS(NS, 'svg');
+		svg.setAttribute('id', 'daymark-look-filters');
+		svg.setAttribute('width', '0');
+		svg.setAttribute('height', '0');
+		svg.setAttribute('aria-hidden', 'true');
+		svg.setAttribute('focusable', 'false');
+		svg.style.position = 'absolute';
+		lookList().forEach((look) => {
+			const filter = document.createElementNS(NS, 'filter');
+			filter.setAttribute('id', 'daymark-look-' + look.id);
+			// Plain sRGB numbers, as the site's image library works in.
+			filter.setAttribute('color-interpolation-filters', 'sRGB');
+			filter.setAttribute('x', '0');
+			filter.setAttribute('y', '0');
+			filter.setAttribute('width', '100%');
+			filter.setAttribute('height', '100%');
+			(Array.isArray(look.segments) ? look.segments : []).forEach((segment) => {
+				if ('matrix' === segment[0]) {
+					const matrix = document.createElementNS(NS, 'feColorMatrix');
+					matrix.setAttribute('type', 'matrix');
+					matrix.setAttribute(
+						'values',
+						segment[1].map((row) => [row[0], row[1], row[2], 0, row[3]].join(' ')).join(' ') + ' 0 0 0 1 0'
+					);
+					filter.appendChild(matrix);
+				} else if ('gamma' === segment[0]) {
+					const transfer = document.createElementNS(NS, 'feComponentTransfer');
+					['feFuncR', 'feFuncG', 'feFuncB'].forEach((name) => {
+						const curve = document.createElementNS(NS, name);
+						curve.setAttribute('type', 'gamma');
+						curve.setAttribute('exponent', String(segment[1]));
+						transfer.appendChild(curve);
+					});
+					filter.appendChild(transfer);
+				}
+			});
+			svg.appendChild(filter);
+		});
+		document.body.appendChild(svg);
+	}
+
+	// The `filter` style that previews a look, '' for none. Always set on
+	// the picture itself (a style attribute or element.style), never from
+	// app.css: a filter named in a stylesheet is looked for beside the
+	// stylesheet's own address in some browsers, and not found.
+	function lookFilter(id) {
+		if ('original' === id || !lookList().some((look) => look.id === id)) {
+			return '';
+		}
+		ensureLookFilters();
+		return 'url(#daymark-look-' + id + ')';
+	}
+
+	// The same, for a photo's own look.
+	function lookStyle(ref) {
+		return lookFilter(mediaEditOf(ref).look);
+	}
+
+	// A style attribute holding a photo's look, or nothing.
+	function lookStyleAttr(filter) {
+		return filter ? ` style="filter:${esc(filter)}"` : '';
+	}
+
+	// A look's name, as a person reads it.
+	function lookName(id) {
+		switch (id) {
+			case 'vivid':
+				return _x('Vivid', 'photo filter name', 'daymark');
+			case 'warm':
+				return _x('Warm', 'photo filter name', 'daymark');
+			case 'cool':
+				return _x('Cool', 'photo filter name', 'daymark');
+			case 'bright':
+				return _x('Bright', 'photo filter name', 'daymark');
+			case 'fade':
+				return _x('Fade', 'photo filter name', 'daymark');
+			case 'bold':
+				return _x('Bold', 'photo filter name', 'daymark');
+			case 'mono':
+				return _x('Black and white', 'photo filter name', 'daymark');
+			default:
+				return _x('Original', 'photo filter name', 'daymark');
+		}
+	}
+
+	// The name under a look's small tile: the same, but for the one name
+	// too long to fit there.
+	function lookShortName(id) {
+		return 'mono' === id
+			? _x('B&W', 'photo filter name: short for Black and white, shown under a small picture', 'daymark')
+			: lookName(id);
 	}
 
 	// The class that shows a picture turned as its edit says.
@@ -4094,6 +4207,8 @@
 						// Crop and rotate: see mediaEditOf().
 						original: m.original || '',
 						editable: !!m.editable,
+						// Whether it can take a filter (CreateScreen.canFilterPhoto()).
+						lookable: !!m.lookable,
 						edit: m.edit ? mediaEditOf(m) : null,
 				  })),
 			// Files taken off the Mark (see state.removedMediaIds).
@@ -4854,9 +4969,14 @@
 			if (composing && !isMessageShowing(notice.key)) {
 				return;
 			}
+			// The composer has closed by now, so a filter the site could not
+			// make is told here.
+			const looksNotMade = Array.isArray(response.looks_not_made) ? response.looks_not_made.length : 0;
 			showMessage({
 				key: notice.key,
-				text: __('Published.', 'daymark'),
+				text: looksNotMade
+					? __('Published.', 'daymark') + ' ' + looksNotMadeMessage(looksNotMade)
+					: __('Published.', 'daymark'),
 				action: { label: __('View', 'daymark'), run: () => viewPublishedMark(response) },
 				celebrate: response.first_mark ? 'confetti' : 'check',
 			});
@@ -5258,6 +5378,16 @@
 			}
 			state.offlineQueueId = null;
 			const response = result.response;
+			const looksDropped = dropLooksNotMade(response.looks_not_made, payload);
+			if (looksDropped) {
+				// Added to what the status line already says, as
+				// removeRefusedFile() does, and said once.
+				const message = looksNotMadeMessage(looksDropped);
+				const status = root.querySelector('[data-create-status]');
+				if (status && !status.textContent.includes(message)) {
+					status.textContent = status.textContent ? status.textContent + ' ' + message : message;
+				}
+			}
 			if (!state.editing) {
 				// The Place switch may have changed the type while this save
 				// was on its way, so a Check In follows the composer as it is
@@ -5329,6 +5459,51 @@
 				entry.uploadError = (err && err.message) || '';
 				CreateScreen.refreshUploadStatus(entry);
 			});
+	}
+
+	// The site saved the Mark but could not make the look on some photos
+	// (`looks_not_made` in its answer: its image library failed on them).
+	// Each of those photos stops previewing a look it doesn't have, on its
+	// thumbnail and in an open sheet. `payload` is the save that was
+	// answered: a photo whose look has changed since it was sent is left
+	// alone, since the answer is about the look before. Returns how many
+	// photos lost their look.
+	function dropLooksNotMade(ids, payload) {
+		if (!Array.isArray(ids) || !ids.length || !payload) {
+			return 0;
+		}
+		const existing = (state.editing && Array.isArray(state.editing.media) && state.editing.media) || [];
+		let dropped = 0;
+		ids.map(Number).forEach((id) => {
+			const sentFile = (payload.newFiles || []).find((f) => Number(f.attachmentId) === id);
+			const sent = (payload.existingEdits && payload.existingEdits[id]) || (sentFile && sentFile.edit) || null;
+			const onMark = existing.find((m) => Number(m.id) === id);
+			const picked = onMark ? null : state.files.find((entry) => Number(entry.uploadedId) === id);
+			const ref = onMark || picked;
+			if (!ref || !sent || !sent.look || 'original' === sent.look || mediaEditOf(ref).look !== sent.look) {
+				return;
+			}
+			ref.edit = Object.assign(mediaEditOf(ref), { look: 'original' });
+			const key = onMark ? 'existing:' + onMark.id : 'file:' + picked.id;
+			CreateScreen.patchTile(key);
+			MediaSheet.syncEdit(key);
+			dropped++;
+		});
+		return dropped;
+	}
+
+	// What the person is told about them.
+	function looksNotMadeMessage(count) {
+		return sprintf(
+			/* translators: %d: how many photos */
+			_n(
+				"The filter couldn't be added to %d photo.",
+				"The filter couldn't be added to %d photos.",
+				count,
+				'daymark'
+			),
+			count
+		);
 	}
 
 	// The site refused one of the composer's files (its type or size, see
@@ -13898,6 +14073,20 @@
 			return types.includes(item.ref.file ? item.ref.file.type : '');
 		},
 
+		// Whether the photo sheet offers filters for a file: the site can
+		// make them, and for this kind of photo. Read the same two ways as
+		// canEditPhoto().
+		canFilterPhoto(item) {
+			if ('image' !== item.kind || !lookList().length) {
+				return false;
+			}
+			if ('existing' === item.scope) {
+				return true === item.ref.lookable;
+			}
+			const types = (config.imageEdit && config.imageEdit.lookTypes) || [];
+			return types.includes(item.ref.file ? item.ref.file.type : '');
+		},
+
 		// The photos a photo can move among: those already on a reopened
 		// draft, or those picked since. The site adds new picks after what
 		// a Mark already has, so the two groups don't mix.
@@ -14081,7 +14270,9 @@
 		stripItemMarkup(found) {
 			const { item } = found;
 			const visual = item.thumb
-				? `<img class="daymark-strip__thumb${turnedClass(item.ref)}" src="${esc(item.thumb)}" alt="" />`
+				? `<img class="daymark-strip__thumb${turnedClass(item.ref)}" src="${esc(item.thumb)}" alt=""${lookStyleAttr(
+						lookStyle(item.ref)
+				  )} />`
 				: `<span class="daymark-strip__file"><svg class="daymark-strip__fileicon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${
 						TYPE_ICONS[item.kind] || TYPE_ICONS.note
 				  }</svg><span class="daymark-strip__name" aria-hidden="true">${esc(item.name)}</span></span>`;
@@ -14168,6 +14359,7 @@
 			const thumb = item.querySelector('.daymark-strip__thumb');
 			if (thumb) {
 				thumb.className = 'daymark-strip__thumb' + turnedClass(found.item.ref);
+				thumb.style.filter = lookStyle(found.item.ref);
 			}
 			const badge = item.querySelector('[data-alt-badge]');
 			if (badge) {
@@ -19622,6 +19814,11 @@
 		key: null,
 		opener: null,
 		onKeydown: null,
+		// Which half of the Filter / Shape switch is showing.
+		tab: 'filter',
+		// Whether a filter has been picked for the photo now showing, which
+		// is when "Use … on every photo" may be offered.
+		lookPicked: false,
 
 		isOpen() {
 			return !!(this.el && !this.el.hidden);
@@ -19631,7 +19828,10 @@
 			return this.isOpen() && this.key === key;
 		},
 
-		show(key, opener) {
+		// keepTab: stepping to the next photo stays on the half of the
+		// Filter / Shape switch that was showing. Opened from the strip,
+		// the sheet starts on Filter.
+		show(key, opener, keepTab = false) {
 			const found = CreateScreen.findMedia(key);
 			if (!found) {
 				return;
@@ -19639,6 +19839,10 @@
 			this.hide(false);
 			this.key = key;
 			this.opener = opener || null;
+			if (!keepTab) {
+				this.tab = 'filter';
+			}
+			this.lookPicked = false;
 			if (!this.el) {
 				this.el = document.createElement('div');
 				this.el.className = 'daymark-sheet';
@@ -19663,7 +19867,7 @@
 			const preview = item.thumb
 				? `<div class="daymark-mediasheet__frame" data-sheet-frame><img class="daymark-mediasheet__preview${turnedClass(
 						item.ref
-				  )}" data-sheet-preview src="${esc(item.thumb)}" alt="" /></div>`
+				  )}" data-sheet-preview src="${esc(item.thumb)}" alt=""${lookStyleAttr(lookStyle(item.ref))} /></div>`
 				: `<div class="daymark-mediasheet__file"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${
 						TYPE_ICONS[item.kind] || TYPE_ICONS.note
 				  }</svg><span class="daymark-mediasheet__name">${esc(item.name)}</span></div>`;
@@ -19782,13 +19986,125 @@
 			);
 		},
 
-		// Crop and rotate (see mediaEditOf()): a shape, cut from the middle
-		// of the photo, and Rotate, a quarter turn clockwise each tap. Only
-		// for a photo the site can edit (CreateScreen.canEditPhoto()).
+		// Filters, crop and rotate (see mediaEditOf()), for a photo the site
+		// can edit (CreateScreen.canEditPhoto()). Where it can also take a
+		// filter (canFilterPhoto()), a Filter / Shape switch sits under the
+		// photo and the two rows share one place; otherwise the shape row
+		// stands alone, as it did before filters.
 		editMarkup(found) {
 			if (!CreateScreen.canEditPhoto(found.item)) {
 				return '';
 			}
+			if (!CreateScreen.canFilterPhoto(found.item)) {
+				return `<div class="daymark-mediasheet__editing" data-sheet-editing>${this.shapeMarkup(
+					found,
+					false
+				)}</div>`;
+			}
+			const tab = (id, label) =>
+				`<button type="button" class="daymark-mediasheet__tab" data-edit-tab="${id}" aria-pressed="${
+					this.tab === id ? 'true' : 'false'
+				}">${esc(label)}</button>`;
+			return `<div class="daymark-mediasheet__editing" data-sheet-editing>
+						<div class="daymark-mediasheet__tabs">
+							${tab('filter', _x('Filter', 'switch in the photo sheet: show the photo filters', 'daymark'))}
+							${tab('shape', _x('Shape', 'switch in the photo sheet: show crop and rotate', 'daymark'))}
+						</div>
+						${this.looksMarkup(found, 'filter' !== this.tab)}
+						<button type="button" class="daymark-btn daymark-btn--text daymark-mediasheet__lookall" data-edit-look-all hidden></button>
+						${this.shapeMarkup(found, 'shape' !== this.tab)}
+					</div>`;
+		},
+
+		// The other photos on the Mark that can take a filter and don't
+		// have this photo's: who "Use … on every photo" is for. A video or
+		// a sound file is never one of them.
+		photosWithAnotherLook() {
+			const found = CreateScreen.findMedia(this.key);
+			if (!found || !CreateScreen.canFilterPhoto(found.item)) {
+				return [];
+			}
+			const look = mediaEditOf(found.item.ref).look;
+			return CreateScreen.mediaItems().filter(
+				(item) =>
+					item.key !== this.key && CreateScreen.canFilterPhoto(item) && mediaEditOf(item.ref).look !== look
+			);
+		},
+
+		// "Use Warm on every photo", under the filter row: shown after a
+		// pick for this photo, while another photo has a different filter,
+		// and named for this photo's. A photo only stepped to doesn't offer
+		// to put its own filter (or none) on the others.
+		syncLookAll() {
+			const button = this.el && this.el.querySelector('[data-edit-look-all]');
+			const found = CreateScreen.findMedia(this.key);
+			if (!button || !found) {
+				return;
+			}
+			button.textContent = sprintf(
+				/* translators: %s: the name of a photo filter, such as "Warm" or "Black and white" */
+				__('Use %s on every photo', 'daymark'),
+				lookName(mediaEditOf(found.item.ref).look)
+			);
+			button.hidden = !this.lookPicked || 'filter' !== this.tab || !this.photosWithAnotherLook().length;
+		},
+
+		// A tap on it: every other photo takes this photo's filter.
+		useLookOnAll() {
+			const found = CreateScreen.findMedia(this.key);
+			const others = this.photosWithAnotherLook();
+			if (!found || !others.length) {
+				return;
+			}
+			const look = mediaEditOf(found.item.ref).look;
+			others.forEach((item) => {
+				item.ref.edit = Object.assign(mediaEditOf(item.ref), { look });
+				CreateScreen.patchTile(item.key);
+			});
+			scheduleAutosave();
+			// The button goes away, so focus moves to the filter it spoke of.
+			const pressed = this.el.querySelector('[data-edit-look][aria-pressed="true"]');
+			if (pressed) {
+				pressed.focus();
+			}
+			this.syncLookAll();
+			this.say(
+				'original' === look
+					? __('Filter removed from every photo.', 'daymark')
+					: sprintf(
+							/* translators: %s: the name of a photo filter, such as "Warm" or "Black and white" */
+							__('%s is on every photo.', 'daymark'),
+							lookName(look)
+					  )
+			);
+		},
+
+		// The filter row: each look as a small copy of this photo wearing
+		// it, with its name underneath. One tap puts it on; Original takes
+		// it off.
+		looksMarkup(found, hidden) {
+			const { item } = found;
+			const edit = mediaEditOf(item.ref);
+			const ids = ['original'].concat(lookList().map((look) => look.id));
+			const tile = (id) => {
+				const name = lookName(id);
+				const short = lookShortName(id);
+				return `<button type="button" class="daymark-mediasheet__look" data-edit-look="${esc(id)}" aria-pressed="${
+					edit.look === id ? 'true' : 'false'
+				}"${short !== name ? ` aria-label="${esc(name)}"` : ''}><img class="daymark-mediasheet__lookimg${turnedClass(
+					item.ref
+				)}" src="${esc(item.thumb)}" alt=""${lookStyleAttr(
+					lookFilter(id)
+				)} /><span class="daymark-mediasheet__lookname">${esc(short)}</span></button>`;
+			};
+			return `<div class="daymark-mediasheet__looks" data-sheet-looks role="group" aria-label="${esc(
+				_x('Filter', 'the filter a photo is given', 'daymark')
+			)}"${hidden ? ' hidden' : ''}>${ids.map(tile).join('')}</div>`;
+		},
+
+		// The shape row: a shape, cut from the middle of the photo, and
+		// Rotate, a quarter turn clockwise each tap.
+		shapeMarkup(found, hidden) {
 			const edit = mediaEditOf(found.item.ref);
 			const shape = (id, label) =>
 				`<button type="button" class="daymark-mediasheet__shape" data-edit-shape="${id}" aria-pressed="${
@@ -19796,7 +20112,7 @@
 				}"><span class="daymark-mediasheet__shapeicon daymark-mediasheet__shapeicon--${id}" aria-hidden="true"></span><span class="daymark-mediasheet__editlabel">${esc(
 					label
 				)}</span></button>`;
-			return `<div class="daymark-mediasheet__edit" data-sheet-edit>
+			return `<div class="daymark-mediasheet__edit" data-sheet-edit${hidden ? ' hidden' : ''}>
 						<div class="daymark-mediasheet__shapes" role="group" aria-label="${esc(
 							_x('Shape', 'the shape a photo is cropped to', 'daymark')
 						)}">
@@ -19811,19 +20127,35 @@
 					</div>`;
 		},
 
-		// The preview follows the photo's edit, and the shape and Rotate
-		// buttons change it. Kept apart from bind() so each has one job.
+		// The preview follows the photo's edit, and the switch, the filter
+		// tiles, the shapes and Rotate change it. Kept apart from bind() so
+		// each has one job.
 		bindEdit() {
 			const preview = this.el.querySelector('[data-sheet-preview]');
 			if (preview) {
 				preview.addEventListener('load', () => this.syncPreview());
 				this.syncPreview();
 			}
-			const controls = this.el.querySelector('[data-sheet-edit]');
+			const controls = this.el.querySelector('[data-sheet-editing]');
 			if (!controls) {
 				return;
 			}
+			this.syncLookAll();
 			controls.addEventListener('click', (event) => {
+				const tab = event.target.closest('[data-edit-tab]');
+				if (tab) {
+					this.showTab(tab.getAttribute('data-edit-tab'));
+					return;
+				}
+				const look = event.target.closest('[data-edit-look]');
+				if (look) {
+					this.pickLook(look.getAttribute('data-edit-look'));
+					return;
+				}
+				if (event.target.closest('[data-edit-look-all]')) {
+					this.useLookOnAll();
+					return;
+				}
 				const shape = event.target.closest('[data-edit-shape]');
 				if (shape) {
 					this.changeEdit({ shape: shape.getAttribute('data-edit-shape') });
@@ -19839,24 +20171,87 @@
 			});
 		},
 
-		// A new shape or turn: kept on the photo for the next save, and
-		// shown in the preview and on the photo's thumbnail.
+		// The Filter / Shape switch: shows one row and hides the other.
+		showTab(tab) {
+			this.tab = 'shape' === tab ? 'shape' : 'filter';
+			this.el.querySelectorAll('[data-edit-tab]').forEach((button) => {
+				button.setAttribute(
+					'aria-pressed',
+					button.getAttribute('data-edit-tab') === this.tab ? 'true' : 'false'
+				);
+			});
+			const looks = this.el.querySelector('[data-sheet-looks]');
+			const shapes = this.el.querySelector('[data-sheet-edit]');
+			if (looks) {
+				looks.hidden = 'filter' !== this.tab;
+			}
+			if (shapes) {
+				shapes.hidden = 'shape' !== this.tab;
+			}
+			this.syncLookAll();
+		},
+
+		// A tap on a filter tile: the photo takes that look, or loses the
+		// one it had for Original.
+		pickLook(id) {
+			const found = CreateScreen.findMedia(this.key);
+			if (!found || !CreateScreen.canFilterPhoto(found.item)) {
+				return;
+			}
+			this.lookPicked = true;
+			this.changeEdit({ look: id });
+			const look = mediaEditOf(found.item.ref).look;
+			this.say(
+				'original' === look
+					? __('Filter removed.', 'daymark')
+					: sprintf(
+							/* translators: %s: the name of a photo filter, such as "Warm" or "Black and white" */
+							__('%s filter on.', 'daymark'),
+							lookName(look)
+					  )
+			);
+		},
+
+		// A new shape, turn or look: kept on the photo for the next save,
+		// and shown in the preview, on the filter tiles and on the photo's
+		// thumbnail.
 		changeEdit(change) {
 			const found = CreateScreen.findMedia(this.key);
 			if (!found || !CreateScreen.canEditPhoto(found.item)) {
 				return;
 			}
-			const edit = Object.assign(mediaEditOf(found.item.ref), change);
-			found.item.ref.edit = edit;
+			found.item.ref.edit = Object.assign(mediaEditOf(found.item.ref), change);
+			this.syncEdit(this.key);
+			CreateScreen.patchTile(this.key);
+			scheduleAutosave();
+		},
+
+		// The sheet's controls and preview follow the photo's edit: after a
+		// tap here, or when a save's answer took a look off the photo
+		// (dropLooksNotMade()). Nothing to do for a photo the sheet isn't
+		// showing.
+		syncEdit(key) {
+			const found = CreateScreen.findMedia(this.key);
+			if (!this.isOpen() || key !== this.key || !found) {
+				return;
+			}
+			// Read back, so a look this site doesn't know counts as none.
+			const edit = mediaEditOf(found.item.ref);
 			this.el.querySelectorAll('[data-edit-shape]').forEach((button) => {
 				button.setAttribute(
 					'aria-pressed',
 					button.getAttribute('data-edit-shape') === edit.shape ? 'true' : 'false'
 				);
 			});
+			this.el.querySelectorAll('[data-edit-look]').forEach((button) => {
+				button.setAttribute('aria-pressed', button.getAttribute('data-edit-look') === edit.look ? 'true' : 'false');
+				const tile = button.querySelector('.daymark-mediasheet__lookimg');
+				if (tile) {
+					tile.className = 'daymark-mediasheet__lookimg' + turnedClass(found.item.ref);
+				}
+			});
 			this.syncPreview();
-			CreateScreen.patchTile(this.key);
-			scheduleAutosave();
+			this.syncLookAll();
 		},
 
 		// Frames the preview the way the edit will leave the photo: turned,
@@ -19879,6 +20274,7 @@
 			frame.classList.add('daymark-mediasheet__frame--shaped');
 			frame.classList.toggle('daymark-mediasheet__frame--sideways', sideways);
 			img.className = 'daymark-mediasheet__preview' + turnedClass(found.item.ref);
+			img.style.filter = lookStyle(found.item.ref);
 		},
 
 		// The alt text box. Its data attribute says whose alt text it is:
@@ -20057,7 +20453,7 @@
 			if (!next) {
 				return;
 			}
-			this.show(next.key, root.querySelector('[data-media-open="' + next.key + '"]'));
+			this.show(next.key, root.querySelector('[data-media-open="' + next.key + '"]'), true);
 		},
 
 		move(direction) {

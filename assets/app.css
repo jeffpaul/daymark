@@ -3878,6 +3878,126 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	height: 16px;
 }
 
+/* Filters (MediaSheet.editMarkup()). Where a photo can take one, the
+   Filter / Shape switch sits under the preview and the filter row and the
+   shape row share the place under it, one showing at a time. */
+.daymark-mediasheet__editing {
+	display: flex;
+	flex-direction: column;
+	gap: var(--daymark-spacing-sm);
+	min-width: 0;
+}
+
+.daymark-mediasheet__tabs {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	border: 1px solid var(--daymark-border);
+	border-radius: var(--daymark-radius-sm);
+	overflow: hidden;
+}
+
+.daymark-mediasheet__tab {
+	min-width: 0;
+	min-height: var(--daymark-tap-min);
+	padding: var(--daymark-spacing-xs) var(--daymark-spacing-sm);
+	border: 0;
+	background: var(--daymark-bg);
+	color: var(--daymark-text-secondary);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+}
+
+.daymark-mediasheet__tab + .daymark-mediasheet__tab {
+	border-inline-start: 1px solid var(--daymark-border);
+}
+
+.daymark-mediasheet__tab[aria-pressed="true"] {
+	background: var(--daymark-accent-wash);
+	color: var(--daymark-accent-deep);
+}
+
+.daymark-mediasheet__tab:focus-visible {
+	outline: 2px solid var(--daymark-accent);
+	outline-offset: -2px;
+}
+
+/* The filter row: this photo, small, once for each filter, with the
+   filter's name under it. It scrolls sideways, and the gap is set so the
+   tile after the last whole one shows in part, as the sign that there are
+   more. The padding leaves room for a tile's outline inside the scroller. */
+.daymark-mediasheet__looks {
+	display: flex;
+	gap: 10px;
+	padding: 3px;
+	overflow-x: auto;
+	overscroll-behavior-inline: contain;
+	scrollbar-width: thin;
+}
+
+.daymark-mediasheet__look {
+	display: flex;
+	flex: 0 0 auto;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	width: 56px;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--daymark-text-secondary);
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.2;
+	cursor: pointer;
+}
+
+.daymark-mediasheet__lookimg {
+	display: block;
+	width: 56px;
+	height: 56px;
+	border-radius: var(--daymark-radius-sm);
+	object-fit: cover;
+	background: var(--daymark-surface);
+}
+
+/* A translated name can be far wider than its tile: it is cut short, on
+   one line, so the row keeps its height. The button's own label has the
+   whole name. */
+.daymark-mediasheet__lookname {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.daymark-mediasheet__look[aria-pressed="true"] {
+	color: var(--daymark-accent-deep);
+}
+
+.daymark-mediasheet__look[aria-pressed="true"] .daymark-mediasheet__lookimg {
+	outline: 2px solid var(--daymark-accent);
+	outline-offset: 1px;
+}
+
+/* "Use Warm on every photo", under the filter row. */
+.daymark-mediasheet__lookall {
+	align-self: center;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.daymark-mediasheet__look:focus-visible {
+	outline: 2px solid var(--daymark-accent);
+	outline-offset: 2px;
+	border-radius: var(--daymark-radius-sm);
+}
+
 .daymark-mediasheet__file {
 	display: flex;
 	align-items: center;
@@ -4011,6 +4131,28 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-mediasheet__step:focus-visible {
 	outline: 2px solid var(--daymark-accent);
 	outline-offset: 2px;
+}
+
+/* The action row below is pinned over the panel's bottom edge, and a
+   browser counts what is under it as in view. This keeps a focused box
+   (alt text, the order buttons) scrolled clear of it: the row's height
+   and a little air. */
+.daymark-sheet__panel--media {
+	scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Done and "Next photo" stay at the bottom of the sheet while the rest
+   scrolls under them, so a taller sheet never hides the way out. The row
+   takes over the panel's own bottom padding (the home indicator's room
+   included), so nothing shows through beneath it: a sticky box stops at
+   the scroller's padding, hence the inset by that much. */
+.daymark-mediasheet__actions {
+	position: sticky;
+	inset-block-end: calc(-1 * (var(--daymark-spacing-lg) + env(safe-area-inset-bottom, 0px)));
+	z-index: 1;
+	margin-block-end: calc(-1 * (var(--daymark-spacing-lg) + env(safe-area-inset-bottom, 0px)));
+	padding-block: var(--daymark-spacing-sm) calc(var(--daymark-spacing-lg) + env(safe-area-inset-bottom, 0px));
+	background: var(--daymark-bg);
 }
 
 /* Done beside "Next photo": the smaller of the two, since going on to the
