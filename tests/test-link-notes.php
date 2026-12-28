@@ -59,4 +59,64 @@ class Test_Link_Notes extends WP_UnitTestCase {
 		Daymark_Link_Notes::store( $post_id, array( 'Elena.example', 'elena.example', 'not a host' ) );
 		$this->assertSame( array( 'elena.example' ), Daymark_Link_Notes::for_post( $post_id ) );
 	}
+
+	/**
+	 * A followed post as the poller saves one.
+	 *
+	 * @param string $state content_state: full or excerpt_only.
+	 * @param string $body  body_content.
+	 * @return int Post ID.
+	 */
+	private function followed_post( string $state, string $body ): int {
+		$post_id = (int) self::factory()->post->create(
+			array(
+				'post_type'   => Daymark_Subscription_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+			)
+		);
+
+		update_post_meta( $post_id, 'subscription_id', 1 );
+		update_post_meta( $post_id, 'permalink', 'https://ana.example/' . $post_id . '/' );
+		update_post_meta( $post_id, 'published_at', gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
+		update_post_meta( $post_id, 'content_state', $state );
+		update_post_meta( $post_id, 'body_content', $body );
+
+		return $post_id;
+	}
+
+	/** The one-time catch-up reads saved full posts that were never read for links, and then stops for good. */
+	public function test_catch_up_reads_saved_posts_once(): void {
+		$link = '<p><a href="https://elena.example/">Elena</a> and <a href="https://ana.example/me/">me</a></p>';
+		$a    = $this->followed_post( 'full', $link );
+		$b    = $this->followed_post( 'full', $link );
+		$c    = $this->followed_post( 'excerpt_only', '' );
+
+		Daymark_Link_Notes::store( $b, array( 'already.example' ) );
+
+		$this->assertSame( 1, Daymark_Link_Notes::catch_up() );
+		$this->assertSame( array( 'elena.example' ), Daymark_Link_Notes::for_post( $a ) );
+		$this->assertSame( array( 'already.example' ), Daymark_Link_Notes::for_post( $b ) );
+		$this->assertNull( Daymark_Link_Notes::for_post( $c ) );
+		$this->assertSame( '', (string) get_option( 'daymark_link_notes_caught_up', '' ) );
+
+		$this->assertSame( 0, Daymark_Link_Notes::catch_up() );
+		$this->assertSame( '1', (string) get_option( 'daymark_link_notes_caught_up', '' ) );
+	}
+
+	/** A changed note tells whoever counts; storing the same note again does not. */
+	public function test_store_fires_changed_only_on_a_change(): void {
+		$post_id = $this->followed_post( 'excerpt_only', '' );
+		$fired   = 0;
+		$count   = static function () use ( &$fired ): void {
+			++$fired;
+		};
+
+		add_action( 'daymark_link_notes_changed', $count );
+		Daymark_Link_Notes::store( $post_id, array( 'elena.example' ) );
+		Daymark_Link_Notes::store( $post_id, array( 'elena.example' ) );
+		Daymark_Link_Notes::store( $post_id, array() );
+		remove_action( 'daymark_link_notes_changed', $count );
+
+		$this->assertSame( 2, $fired );
+	}
 }

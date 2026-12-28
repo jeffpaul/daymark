@@ -1434,4 +1434,101 @@ XML;
 		$this->assertSame( '1', (string) $subscriptions->get( $broken )['consecutive_failure_count'] );
 		$this->assertSame( '0', (string) $subscriptions->get( $first )['consecutive_failure_count'] );
 	}
+
+	// -----------------------------------------------------------------
+	// The sites a post links to (issue #623).
+	// -----------------------------------------------------------------
+
+	/** A new post keeps the sites it links to, and the site of the post it replies to. */
+	public function test_ingest_stores_linked_sites_and_the_interaction_target() {
+		$subscription_id = $this->create_subscription( 'https://example.com/feed/' );
+		$post_id         = $this->poller->maybe_ingest_item(
+			$subscription_id,
+			array(
+				'permalink'       => 'https://example.com/reply-1/',
+				'title'           => 'A reply',
+				'linked_sites'    => array( 'elena.example' ),
+				'interaction'     => 'reply',
+				'interaction_url' => 'https://www.sam.example/notes/42',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example', 'sam.example' ), Daymark_Link_Notes::for_post( $post_id ) );
+	}
+
+	/** An RSVP points at an event page, not at someone's site, so its target is not noted. */
+	public function test_ingest_does_not_count_an_rsvp_target() {
+		$subscription_id = $this->create_subscription( 'https://example.com/feed/' );
+		$post_id         = $this->poller->maybe_ingest_item(
+			$subscription_id,
+			array(
+				'permalink'        => 'https://example.com/rsvp-1/',
+				'title'            => 'Going',
+				'linked_sites'     => array( 'elena.example' ),
+				'interaction'      => 'rsvp',
+				'interaction_url'  => 'https://events.example/meetup/',
+				'interaction_rsvp' => 'yes',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), Daymark_Link_Notes::for_post( $post_id ) );
+	}
+
+	/** A post that links nowhere is still marked as read, with an empty list. */
+	public function test_ingest_notes_a_post_with_no_links_as_read() {
+		$subscription_id = $this->create_subscription( 'https://example.com/feed/' );
+		$post_id         = $this->poller->maybe_ingest_item(
+			$subscription_id,
+			array(
+				'permalink' => 'https://example.com/plain/',
+				'title'     => 'Plain',
+			)
+		);
+
+		$this->assertSame( array(), Daymark_Link_Notes::for_post( $post_id ) );
+	}
+
+	/** With the feature turned off by its filter, nothing is noted. */
+	public function test_ingest_notes_nothing_when_the_feature_is_off() {
+		add_filter( 'daymark_site_suggestions_from_friends', '__return_false' );
+
+		$subscription_id = $this->create_subscription( 'https://example.com/feed/' );
+		$post_id         = $this->poller->maybe_ingest_item(
+			$subscription_id,
+			array(
+				'permalink'    => 'https://example.com/off/',
+				'title'        => 'Off',
+				'linked_sites' => array( 'elena.example' ),
+			)
+		);
+
+		remove_filter( 'daymark_site_suggestions_from_friends', '__return_false' );
+
+		$this->assertNull( Daymark_Link_Notes::for_post( $post_id ) );
+	}
+
+	/** Fetching the full page replaces the note with the page's own links, leaving out the sharing block's. */
+	public function test_full_fetch_replaces_the_note() {
+		$subscription_id = $this->create_subscription( 'https://example.com/feed/' );
+		$post_id         = $this->poller->maybe_ingest_item(
+			$subscription_id,
+			array(
+				'permalink'       => 'https://example.com/full-links/',
+				'title'           => 'Summary only',
+				'linked_sites'    => array(),
+				'interaction'     => 'reply',
+				'interaction_url' => 'https://sam.example/notes/42',
+			)
+		);
+
+		$this->mock_response(
+			'https://example.com/full-links/',
+			'<html><body><article><p>Read <a href="https://elena.example/x">Elena</a> and <a href="https://example.com/older/">my older post</a>.</p>'
+			. '<div class="sharedaddy sd-sharing"><a href="https://share.example/?u=1">Share</a></div></article></body></html>',
+			'text/html; charset=UTF-8'
+		);
+
+		$this->assertTrue( $this->poller->fetch_full_content( $post_id ) );
+		$this->assertSame( array( 'elena.example', 'sam.example' ), Daymark_Link_Notes::for_post( $post_id ) );
+	}
 }

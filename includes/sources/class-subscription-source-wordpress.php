@@ -356,6 +356,8 @@ class Daymark_Subscription_Source_WordPress implements Daymark_Subscription_Sour
 			'featured_image_url' => $featured_image_url,
 			'raw_media'          => '' !== $featured_image_url ? array( $featured_image_url ) : array(),
 			'gallery_images'     => $gallery_images,
+			// The other sites this post links to (issue #623).
+			'linked_sites'       => Daymark_Link_Notes::sites_for_item( $permalink, (string) ( $raw_item['content']['rendered'] ?? '' ) ),
 			// See Daymark_Subscription_Content_Sniffer::sniff()'s own
 			// docblock — only ever set for a 'standard'-format post with no
 			// confirmed media, matching the feed source's own treatment.

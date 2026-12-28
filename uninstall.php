@@ -108,6 +108,11 @@ wp_unschedule_hook( 'daymark_push_dispatch' );
 wp_unschedule_hook( 'daymark_follow_send' );
 wp_unschedule_hook( 'daymark_follow_verify' );
 wp_unschedule_hook( 'daymark_followers_check_jetpack' );
+// Suggestions from the sites you follow (issue #623): the one-time read of
+// saved posts' links. The notes themselves are meta on followed posts,
+// which are deleted below.
+wp_unschedule_hook( 'daymark_link_notes_catch_up' );
+delete_option( 'daymark_link_notes_caught_up' );
 
 // The share image Daymark resolved for a post's remote Featured Content
 // (issue #408) is a cache derived from that content, not content itself,

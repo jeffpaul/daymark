@@ -711,6 +711,8 @@ class Daymark_Subscription_Source_Feed implements Daymark_Subscription_Source {
 			// or a standard/article-length item with no qualifying anchor.
 			'link_url'           => $link_url,
 			'gallery_images'     => $gallery_images,
+			// The other sites this post links to (issue #623).
+			'linked_sites'       => Daymark_Link_Notes::sites_for_item( $permalink, (string) ( $raw_item['content'] ?? '' ), (string) ( $raw_item['description'] ?? '' ) ),
 		);
 	}
 

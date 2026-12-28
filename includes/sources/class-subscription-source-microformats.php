@@ -432,6 +432,8 @@ class Daymark_Subscription_Source_Microformats implements Daymark_Subscription_S
 			'raw_media'          => array_values( array_merge( $photos, $videos, $audios ) ),
 			// A gallery's own photos, in order, for its Timeline card's 2x2 grid.
 			'gallery_images'     => 'gallery' === $post_format ? Daymark_Subscription_Content_Sniffer::gallery_images( '', $photos ) : array(),
+			// The other sites this post links to (issue #623).
+			'linked_sites'       => Daymark_Link_Notes::sites_for_item( $permalink, (string) ( $raw_item['content_html'] ?? '' ) ),
 		) + Daymark_Subscription_Interaction::sanitize(
 			// What this post does to another post (issue #168): the card's
 			// context line and the post view's preview.
