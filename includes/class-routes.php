@@ -1038,11 +1038,11 @@ class Daymark_Routes {
 
 	/**
 	 * Where a published Mark also goes through an active federation plugin
-	 * (ActivityPub, ATmosphere), in display order, for the "Where this goes"
-	 * sheet's "Your site is the destination" note. Each entry is [label, helper]:
-	 * `helper` is the id of the per-Mark toggle the entry depends on, or ''
-	 * when nothing in the app turns it off, so the note can follow the
-	 * toggle.
+	 * (ActivityPub, ATmosphere), in display order, for the "Also reaches ..."
+	 * line under your site in the "Where this goes" sheet. Each entry is
+	 * [label, helper]: `helper` is the id of the per-Mark toggle the entry
+	 * depends on, or '' when nothing in the app turns it off. An entry with
+	 * a toggle has its own row in the sheet, so the line leaves it out.
 	 *
 	 * ATmosphere counts only while it would actually share: connected and
 	 * auto-publishing, the same check that offers its toggle.
