@@ -116,6 +116,10 @@ delete_option( 'daymark_link_notes_caught_up' );
 // The follow lists read from the sites you follow.
 wp_unschedule_hook( 'daymark_friend_follow_lists' );
 delete_option( 'daymark_friend_follow_lists' );
+// The one-time check of a site two followed sites vouch for.
+wp_unschedule_hook( 'daymark_suggested_site_check' );
+delete_option( 'daymark_suggested_site_checks' );
+delete_option( 'daymark_suggested_site_check_queue' );
 
 // The share image Daymark resolved for a post's remote Featured Content
 // (issue #408) is a cache derived from that content, not content itself,

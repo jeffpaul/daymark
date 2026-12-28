@@ -264,7 +264,7 @@ class Daymark_Site_Suggestions {
 	 * @param string $url An address someone gave.
 	 * @return array{id: string, host: string, path: string, url: string, shown: string}|null Null when it isn't a web address.
 	 */
-	private static function address( string $url ): ?array {
+	public static function address( string $url ): ?array {
 		$url   = esc_url_raw( trim( $url ), array( 'http', 'https' ) );
 		$parts = '' !== $url ? wp_parse_url( $url ) : false;
 

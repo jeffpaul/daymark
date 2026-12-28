@@ -105,6 +105,7 @@ require_once DAYMARK_PLUGIN_DIR . 'includes/class-look-back.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-site-suggestions.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-link-notes.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-friend-follow-lists.php';
+require_once DAYMARK_PLUGIN_DIR . 'includes/class-suggested-site-check.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-connections.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-abilities.php';
 require_once DAYMARK_PLUGIN_DIR . 'includes/class-bridgy-fed.php';
