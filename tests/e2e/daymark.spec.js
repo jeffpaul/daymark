@@ -3090,6 +3090,122 @@ test('photo sheet: a long filter name is cut, not wrapped', async ({ page }) => 
 	expect(await look.locator('span').evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
 });
 
+// A site that says it could not make a filter: every save that names one
+// of `looks` (all of them when empty) is answered as the site answers
+// when its image library fails on that photo. Added before the page
+// loads, since a route added later can miss requests once the service
+// worker controls the page.
+async function answerLooksNotMade(page, { looks = [], delay = 0 } = {}) {
+	await page.route(
+		(url) => /\/wp-json\/daymark\/v1\/marks(\/\d+)?$/.test(url.pathname),
+		async (route) => {
+			const request = route.request();
+			const found = /name="media_edits"\r\n\r\n([^\r]+)/.exec(request.postData() || '');
+			if ('POST' !== request.method() || !found) {
+				await route.continue();
+				return;
+			}
+			const edits = JSON.parse(found[1]);
+			const ids = Object.keys(edits)
+				.filter((id) => {
+					const look = edits[id].look || 'original';
+					return 'original' !== look && (!looks.length || looks.includes(look));
+				})
+				.map(Number);
+			const response = await route.fetch();
+			const body = await response.json();
+			if (delay) {
+				await new Promise((resolve) => setTimeout(resolve, delay));
+			}
+			await route.fulfill({ response, json: Object.assign(body, { looks_not_made: ids }) });
+		}
+	);
+}
+
+// The site tried and could not make a filter (its image library failed
+// on that one photo). The save still goes through; the preview stops
+// showing a filter the photo doesn't have, and the composer says so.
+test('composer: a filter the site could not make is dropped from the preview', async ({ page }) => {
+	const caption = `E2E filter not made ${RUN_ID}`;
+
+	await loginAs(page);
+	await answerLooksNotMade(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-mono/);
+	// The sheet is still open when the answer comes: it follows.
+	await expect(page.locator('[data-create-status]')).toHaveText("The filter couldn't be added to 1 photo.", {
+		timeout: 15000,
+	});
+	await expect(page.locator('[data-sheet-preview]')).not.toHaveAttribute('style', /daymark-look/);
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-look="mono"]')).toHaveAttribute('aria-pressed', 'false');
+	await page.locator('[data-sheet-done]').click();
+	await expect(page.locator('[data-create-status]')).toHaveText("The filter couldn't be added to 1 photo.");
+	await expect(page.locator('.daymark-strip__thumb').first()).not.toHaveAttribute('style', /daymark-look/);
+});
+
+// A second pick while the first save is on its way: the answer about the
+// first filter must not take the second one off.
+test('composer: a filter picked while a save is on its way is kept', async ({ page }) => {
+	const caption = `E2E filter second pick ${RUN_ID}`;
+
+	await loginAs(page);
+	// Only Black and white fails, and its answer takes a while.
+	await answerLooksNotMade(page, { looks: ['mono'], delay: 1500 });
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await page.waitForRequest((r) => (r.postData() || '').includes('"look":"mono"'));
+	await page.locator('[data-edit-look="warm"]').click();
+	// The save after it carries Warm, and the site makes it.
+	await expect
+		.poll(
+			async () => {
+				const mark = await findMarkByCaption(page, caption);
+				return mark && mark.media[0].edit ? mark.media[0].edit.look : '';
+			},
+			{ timeout: 30000 }
+		)
+		.toBe('warm');
+	await expect(page.locator('[data-sheet-preview]')).toHaveAttribute('style', /daymark-look-warm/);
+	await expect(page.locator('[data-edit-look="warm"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-create-status]')).toHaveText('');
+});
+
+// Publish closes the composer before the site answers, so the message
+// that says "Published." is where a filter that wasn't made is told.
+test('composer: Publish says when a filter could not be added', async ({ page }) => {
+	const caption = `E2E filter publish ${RUN_ID}`;
+
+	await loginAs(page);
+	await answerLooksNotMade(page, { looks: ['bold'] });
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.fill('#daymark-caption', caption);
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await expect.poll(async () => (await savedMediaIds(page, caption)).length, { timeout: 20000 }).toBe(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="bold"]').click();
+	await page.locator('[data-sheet-done]').click();
+	await page.locator('[data-action="publish"]').click();
+	await expect(messageBar(page)).toContainText("Published. The filter couldn't be added to 1 photo.", {
+		timeout: 20000,
+	});
+});
+
 // The photo strip: picked photos show as thumbnails under the caption, each
 // with an ALT badge. A photo's sheet holds its alt text and Move earlier /
 // Move later, and both reach the saved draft.

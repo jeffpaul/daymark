@@ -4965,9 +4965,14 @@
 			if (composing && !isMessageShowing(notice.key)) {
 				return;
 			}
+			// The composer has closed by now, so a filter the site could not
+			// make is told here.
+			const looksNotMade = Array.isArray(response.looks_not_made) ? response.looks_not_made.length : 0;
 			showMessage({
 				key: notice.key,
-				text: __('Published.', 'daymark'),
+				text: looksNotMade
+					? __('Published.', 'daymark') + ' ' + looksNotMadeMessage(looksNotMade)
+					: __('Published.', 'daymark'),
 				action: { label: __('View', 'daymark'), run: () => viewPublishedMark(response) },
 				celebrate: response.first_mark ? 'confetti' : 'check',
 			});
@@ -5369,6 +5374,16 @@
 			}
 			state.offlineQueueId = null;
 			const response = result.response;
+			const looksDropped = dropLooksNotMade(response.looks_not_made, payload);
+			if (looksDropped) {
+				// Added to what the status line already says, as
+				// removeRefusedFile() does, and said once.
+				const message = looksNotMadeMessage(looksDropped);
+				const status = root.querySelector('[data-create-status]');
+				if (status && !status.textContent.includes(message)) {
+					status.textContent = status.textContent ? status.textContent + ' ' + message : message;
+				}
+			}
 			if (!state.editing) {
 				// The Place switch may have changed the type while this save
 				// was on its way, so a Check In follows the composer as it is
@@ -5440,6 +5455,51 @@
 				entry.uploadError = (err && err.message) || '';
 				CreateScreen.refreshUploadStatus(entry);
 			});
+	}
+
+	// The site saved the Mark but could not make the look on some photos
+	// (`looks_not_made` in its answer: its image library failed on them).
+	// Each of those photos stops previewing a look it doesn't have, on its
+	// thumbnail and in an open sheet. `payload` is the save that was
+	// answered: a photo whose look has changed since it was sent is left
+	// alone, since the answer is about the look before. Returns how many
+	// photos lost their look.
+	function dropLooksNotMade(ids, payload) {
+		if (!Array.isArray(ids) || !ids.length || !payload) {
+			return 0;
+		}
+		const existing = (state.editing && Array.isArray(state.editing.media) && state.editing.media) || [];
+		let dropped = 0;
+		ids.map(Number).forEach((id) => {
+			const sentFile = (payload.newFiles || []).find((f) => Number(f.attachmentId) === id);
+			const sent = (payload.existingEdits && payload.existingEdits[id]) || (sentFile && sentFile.edit) || null;
+			const onMark = existing.find((m) => Number(m.id) === id);
+			const picked = onMark ? null : state.files.find((entry) => Number(entry.uploadedId) === id);
+			const ref = onMark || picked;
+			if (!ref || !sent || !sent.look || 'original' === sent.look || mediaEditOf(ref).look !== sent.look) {
+				return;
+			}
+			ref.edit = Object.assign(mediaEditOf(ref), { look: 'original' });
+			const key = onMark ? 'existing:' + onMark.id : 'file:' + picked.id;
+			CreateScreen.patchTile(key);
+			MediaSheet.syncEdit(key);
+			dropped++;
+		});
+		return dropped;
+	}
+
+	// What the person is told about them.
+	function looksNotMadeMessage(count) {
+		return sprintf(
+			/* translators: %d: how many photos */
+			_n(
+				"The filter couldn't be added to %d photo.",
+				"The filter couldn't be added to %d photos.",
+				count,
+				'daymark'
+			),
+			count
+		);
 	}
 
 	// The site refused one of the composer's files (its type or size, see
@@ -20182,6 +20242,20 @@
 				return;
 			}
 			found.item.ref.edit = Object.assign(mediaEditOf(found.item.ref), change);
+			this.syncEdit(this.key);
+			CreateScreen.patchTile(this.key);
+			scheduleAutosave();
+		},
+
+		// The sheet's controls and preview follow the photo's edit: after a
+		// tap here, or when a save's answer took a look off the photo
+		// (dropLooksNotMade()). Nothing to do for a photo the sheet isn't
+		// showing.
+		syncEdit(key) {
+			const found = CreateScreen.findMedia(this.key);
+			if (!this.isOpen() || key !== this.key || !found) {
+				return;
+			}
 			// Read back, so a look this site doesn't know counts as none.
 			const edit = mediaEditOf(found.item.ref);
 			this.el.querySelectorAll('[data-edit-shape]').forEach((button) => {
@@ -20199,8 +20273,6 @@
 			});
 			this.syncPreview();
 			this.syncLookAll();
-			CreateScreen.patchTile(this.key);
-			scheduleAutosave();
 		},
 
 		// Frames the preview the way the edit will leave the photo: turned,
