@@ -48,37 +48,37 @@ class Daymark_Image_Looks {
 	 */
 	const RECIPES = array(
 		'vivid'  => array(
-			array( 'vivid', 14, -20 ),
-			array( 'offset', 3, 3, 3 ),
+			array( 'vivid', 22, -38 ),
+			array( 'offset', 4, 4, 4 ),
 		),
 		'warm'   => array(
-			array( 'tint', 255, 240, 212 ),
-			array( 'offset', 8, 8, 8 ),
-			array( 'contrast', -4 ),
+			array( 'tint', 255, 230, 188 ),
+			array( 'offset', 14, 10, 6 ),
+			array( 'contrast', -6 ),
 		),
 		'cool'   => array(
-			array( 'tint', 222, 238, 255 ),
-			array( 'offset', 6, 6, 6 ),
-			array( 'contrast', -3 ),
+			array( 'tint', 198, 226, 255 ),
+			array( 'offset', 6, 8, 12 ),
+			array( 'contrast', -5 ),
 		),
 		'bright' => array(
-			array( 'gamma', 1.25 ),
-			array( 'vivid', 5, -5 ),
-			array( 'offset', 2, 2, 2 ),
+			array( 'gamma', 1.4 ),
+			array( 'vivid', 8, -10 ),
+			array( 'offset', 3, 3, 3 ),
 		),
 		'fade'   => array(
-			array( 'gray', 18 ),
-			array( 'contrast', 10 ),
-			array( 'offset', 14, 14, 14 ),
+			array( 'gray', 30 ),
+			array( 'contrast', 18 ),
+			array( 'offset', 24, 24, 24 ),
 		),
 		'bold'   => array(
-			array( 'gray', 12 ),
-			array( 'gamma', 0.92 ),
-			array( 'contrast', -10 ),
+			array( 'gray', 15 ),
+			array( 'gamma', 0.86 ),
+			array( 'contrast', -18 ),
 		),
 		'mono'   => array(
 			array( 'gray', 100 ),
-			array( 'contrast', -4 ),
+			array( 'contrast', -12 ),
 		),
 	);
 

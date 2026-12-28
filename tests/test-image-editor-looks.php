@@ -124,13 +124,13 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 	 */
 	public function looks(): array {
 		return array(
-			'vivid'  => array( 'vivid', array( array( 219, 120, 21 ), array( 9, 9, 9 ), array( 255, 255, 255 ), array( 18, 93, 229 ) ) ),
-			'warm'   => array( 'warm', array( array( 215, 120, 34 ), array( 9, 8, 7 ), array( 255, 253, 223 ), array( 31, 90, 178 ) ) ),
-			'cool'   => array( 'cool', array( array( 183, 117, 41 ), array( 8, 9, 9 ), array( 230, 246, 255 ), array( 26, 88, 211 ) ) ),
-			'bright' => array( 'bright', array( array( 215, 141, 55 ), array( 22, 22, 22 ), array( 252, 252, 252 ), array( 46, 113, 217 ) ) ),
-			'fade'   => array( 'fade', array( array( 191, 138, 84 ), array( 46, 46, 46 ), array( 241, 241, 241 ), array( 70, 110, 183 ) ) ),
-			'bold'   => array( 'bold', array( array( 200, 111, 27 ), array( 0, 0, 0 ), array( 255, 255, 255 ), array( 11, 72, 192 ) ) ),
-			'mono'   => array( 'mono', array( array( 135, 135, 135 ), array( 0, 0, 0 ), array( 255, 255, 255 ), array( 81, 81, 81 ) ) ),
+			'vivid'  => array( 'vivid', array( array( 236, 117, 0 ), array( 6, 6, 6 ), array( 255, 255, 255 ), array( 5, 94, 255 ) ) ),
+			'warm'   => array( 'warm', array( array( 225, 117, 24 ), array( 11, 6, 0 ), array( 255, 249, 198 ), array( 34, 87, 157 ) ) ),
+			'cool'   => array( 'cool', array( array( 165, 113, 44 ), array( 2, 6, 11 ), array( 208, 240, 255 ), array( 19, 84, 221 ) ) ),
+			'bright' => array( 'bright', array( array( 224, 151, 61 ), array( 27, 27, 27 ), array( 255, 255, 255 ), array( 52, 125, 229 ) ) ),
+			'fade'   => array( 'fade', array( array( 187, 149, 112 ), array( 72, 72, 72 ), array( 234, 234, 234 ), array( 97, 125, 177 ) ) ),
+			'bold'   => array( 'bold', array( array( 202, 101, 9 ), array( 0, 0, 0 ), array( 255, 255, 255 ), array( 0, 55, 191 ) ) ),
+			'mono'   => array( 'mono', array( array( 137, 137, 137 ), array( 0, 0, 0 ), array( 255, 255, 255 ), array( 74, 74, 74 ) ) ),
 		);
 	}
 
@@ -159,8 +159,8 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 		$pixels = $this->pixels( $saved['path'] );
 
 		$this->assertEqualsWithDelta( array( 0, 127, 64, 0 ), array_column( $pixels, 3 ), 1 );
-		$this->assertEqualsWithDelta( array( 219, 120, 21 ), array_slice( $pixels[0], 0, 3 ), 4 );
-		$this->assertEqualsWithDelta( array( 18, 93, 229 ), array_slice( $pixels[3], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 236, 117, 0 ), array_slice( $pixels[0], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 5, 94, 255 ), array_slice( $pixels[3], 0, 3 ), 4 );
 	}
 
 	public function test_gd_gives_a_half_clear_colour_the_look_too(): void {
@@ -170,7 +170,7 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 		$pixel = $this->pixels( $editor->save( $this->temp_png() )['path'] )[0];
 
 		// The orange, half clear, comes out the same gray a solid orange would.
-		$this->assertEqualsWithDelta( array( 135, 135, 135 ), array_slice( $pixel, 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 137, 137, 137 ), array_slice( $pixel, 0, 3 ), 4 );
 		$this->assertEqualsWithDelta( 64, $pixel[3], 1 );
 	}
 
@@ -181,8 +181,8 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'warm' ) ) );
 		$pixels = $this->pixels( $editor->save( $this->temp_png() )['path'] );
 
-		$this->assertEqualsWithDelta( array( 215, 120, 34 ), array_slice( $pixels[0], 0, 3 ), 4 );
-		$this->assertEqualsWithDelta( array( 31, 90, 178 ), array_slice( $pixels[3], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 225, 117, 24 ), array_slice( $pixels[0], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 34, 87, 157 ), array_slice( $pixels[3], 0, 3 ), 4 );
 		$this->assertEqualsWithDelta( array( 64, 64, 64, 64 ), array_column( $pixels, 3 ), 1 );
 	}
 
@@ -201,8 +201,8 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 		$pixels = $this->pixels( $editor->save( $this->temp_png() )['path'] );
 
 		// The named colour takes the look like any other; it is not left black.
-		$this->assertEqualsWithDelta( array( 135, 135, 135 ), array_slice( $pixels[0], 0, 3 ), 4 );
-		$this->assertEqualsWithDelta( array( 81, 81, 81 ), array_slice( $pixels[1], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 137, 137, 137 ), array_slice( $pixels[0], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 74, 74, 74 ), array_slice( $pixels[1], 0, 3 ), 4 );
 	}
 
 	public function test_gd_tints_a_palette_photo(): void {
@@ -268,9 +268,9 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 
 		// Bright has a gamma curve and a matrix, so both kinds of step leave the alpha alone.
 		$this->assertEqualsWithDelta( array( 0, 127, 64, 0 ), array_column( $pixels, 3 ), 1 );
-		$this->assertEqualsWithDelta( array( 215, 141, 55 ), array_slice( $pixels[0], 0, 3 ), 4 );
-		$this->assertEqualsWithDelta( array( 252, 252, 252 ), array_slice( $pixels[2], 0, 3 ), 4 );
-		$this->assertEqualsWithDelta( array( 46, 113, 217 ), array_slice( $pixels[3], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 224, 151, 61 ), array_slice( $pixels[0], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 255, 255, 255 ), array_slice( $pixels[2], 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 52, 125, 229 ), array_slice( $pixels[3], 0, 3 ), 4 );
 	}
 
 	public function test_imagick_tints_a_grayscale_photo(): void {
@@ -311,7 +311,7 @@ class Test_Image_Editor_Looks extends WP_UnitTestCase {
 		$this->assertTrue( $editor->daymark_look( Daymark_Image_Looks::steps( 'mono' ) ) );
 		$pixel = $this->pixels( $editor->save( $this->temp_png() )['path'] )[0];
 
-		$this->assertEqualsWithDelta( array( 135, 135, 135 ), array_slice( $pixel, 0, 3 ), 4 );
+		$this->assertEqualsWithDelta( array( 137, 137, 137 ), array_slice( $pixel, 0, 3 ), 4 );
 	}
 
 	public function test_imagick_tints_a_palette_photo(): void {

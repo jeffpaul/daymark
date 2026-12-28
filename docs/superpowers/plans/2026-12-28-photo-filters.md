@@ -45,17 +45,17 @@
 | `assets/app.js`, `assets/app.css` | The switch, the filter row, the preview, "every photo", dropping a look the site didn't make. |
 | `tests/test-image-looks.php`, `tests/test-image-editor-looks.php` (new), `tests/test-image-edit.php`, `tests/e2e/daymark.spec.js` | Tests. |
 
-Reference values used by several tasks. Input pixels `A (200,120,40)`, `B (10,10,10)`, `C (250,250,250)`, `D (30,90,200)`; expected output per look:
+Reference values used by several tasks, for the stronger recipes Jeff picked on 2026-12-28 (see the spec). Input pixels `A (200,120,40)`, `B (10,10,10)`, `C (250,250,250)`, `D (30,90,200)`; expected output per look:
 
 | Look | A | B | C | D |
 |------|---|---|---|---|
-| vivid | 219,120,21 | 9,9,9 | 255,255,255 | 18,93,229 |
-| warm | 215,120,34 | 9,8,7 | 255,253,223 | 31,90,178 |
-| cool | 183,117,41 | 8,9,9 | 230,246,255 | 26,88,211 |
-| bright | 215,141,55 | 22,22,22 | 252,252,252 | 46,113,217 |
-| fade | 191,138,84 | 46,46,46 | 241,241,241 | 70,110,183 |
-| bold | 200,111,27 | 0,0,0 | 255,255,255 | 11,72,192 |
-| mono | 135,135,135 | 0,0,0 | 255,255,255 | 81,81,81 |
+| vivid | 236,117,0 | 6,6,6 | 255,255,255 | 5,94,255 |
+| warm | 225,117,24 | 11,6,0 | 255,249,198 | 34,87,157 |
+| cool | 165,113,44 | 2,6,11 | 208,240,255 | 19,84,221 |
+| bright | 224,151,61 | 27,27,27 | 255,255,255 | 52,125,229 |
+| fade | 187,149,112 | 72,72,72 | 234,234,234 | 97,125,177 |
+| bold | 202,101,9 | 0,0,0 | 255,255,255 | 0,55,191 |
+| mono | 137,137,137 | 0,0,0 | 255,255,255 | 74,74,74 |
 
 ---
 
@@ -106,19 +106,19 @@ public function test_a_look_is_tidied_to_a_known_id(): void {
 public function test_looks_are_listed_in_display_order(): void {
 	$this->assertSame( array( 'vivid', 'warm', 'cool', 'bright', 'fade', 'bold', 'mono' ), array_keys( Daymark_Image_Looks::RECIPES ) );
 	$this->assertSame( array(), Daymark_Image_Looks::steps( 'original' ) );
-	$this->assertSame( array( array( 'gray', 100 ), array( 'contrast', -4 ) ), Daymark_Image_Looks::steps( 'mono' ) );
+	$this->assertSame( array( array( 'gray', 100 ), array( 'contrast', -12 ) ), Daymark_Image_Looks::steps( 'mono' ) );
 }
 
 public function test_a_recipe_folds_into_matrices(): void {
 	$vivid = Daymark_Image_Looks::segments( 'vivid' );
 	$this->assertCount( 1, $vivid );
 	$this->assertSame( 'matrix', $vivid[0][0] );
-	$this->assertEqualsWithDelta( array( 1.178122, -0.118339, -0.022982, -0.006635 ), $vivid[0][1][0], 0.00001 );
-	$this->assertEqualsWithDelta( array( -0.060278, -0.118339, 1.215418, -0.006635 ), $vivid[0][1][2], 0.00001 );
+	$this->assertEqualsWithDelta( array( 1.360161, -0.245934, -0.047762, -0.017546 ), $vivid[0][1][0], 0.00001 );
+	$this->assertEqualsWithDelta( array( -0.125271, -0.245934, 1.43767, -0.017546 ), $vivid[0][1][2], 0.00001 );
 
 	$bright = Daymark_Image_Looks::segments( 'bright' );
 	$this->assertSame( array( 'gamma', 'matrix' ), array_column( $bright, 0 ) );
-	$this->assertEqualsWithDelta( 0.8, $bright[0][1], 0.00001 );
+	$this->assertEqualsWithDelta( 1 / 1.4, $bright[0][1], 0.00001 );
 	$this->assertSame( array(), Daymark_Image_Looks::segments( 'original' ) );
 	$this->assertSame( $vivid, Daymark_Image_Looks::fold( Daymark_Image_Looks::steps( 'vivid' ) ) );
 }

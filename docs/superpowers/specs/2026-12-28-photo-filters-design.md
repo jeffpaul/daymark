@@ -97,18 +97,18 @@ Steps, on colour values from 0 to 1 per channel, with `L = 0.299 r + 0.587 g + 0
 
 Every setting is a whole number except `gamma`. They are chosen that way because these are exactly what PHP's GD does natively and fast: blend with a grayscale copy (`imagecopymerge`), blend with a negated grayscale copy, a multiply fill (`IMG_EFFECT_MULTIPLY`), `IMG_FILTER_CONTRAST`, `IMG_FILTER_COLORIZE`, and `imagegammacorrect`. GD has no saturation filter; `vivid` is how more colour is made from what it has.
 
-The first set, as pictured and approved:
+The first set. Jeff approved the looks as first pictured, then tried them on the test page, found some rows "not dramatically different", and on 2026-12-28 picked "Stronger for all seven" from a side-by-side picture (`04-stronger-filters.png`). These are the stronger recipes:
 
 | Look | Recipe |
 |------|--------|
 | Original | none |
-| Vivid | `vivid(14, -20)`, `offset(3, 3, 3)` |
-| Warm | `tint(255, 240, 212)`, `offset(8, 8, 8)`, `contrast(-4)` |
-| Cool | `tint(222, 238, 255)`, `offset(6, 6, 6)`, `contrast(-3)` |
-| Bright | `gamma(1.25)`, `vivid(5, -5)`, `offset(2, 2, 2)` |
-| Fade | `gray(18)`, `contrast(10)`, `offset(14, 14, 14)` |
-| Bold | `gray(12)`, `gamma(0.92)`, `contrast(-10)` |
-| Black and white (`mono`) | `gray(100)`, `contrast(-4)` |
+| Vivid | `vivid(22, -38)`, `offset(4, 4, 4)` |
+| Warm | `tint(255, 230, 188)`, `offset(14, 10, 6)`, `contrast(-6)` |
+| Cool | `tint(198, 226, 255)`, `offset(6, 8, 12)`, `contrast(-5)` |
+| Bright | `gamma(1.4)`, `vivid(8, -10)`, `offset(3, 3, 3)` |
+| Fade | `gray(30)`, `contrast(18)`, `offset(24, 24, 24)` |
+| Bold | `gray(15)`, `gamma(0.86)`, `contrast(-18)` |
+| Black and white (`mono`) | `gray(100)`, `contrast(-12)` |
 
 The three places a recipe is used:
 
