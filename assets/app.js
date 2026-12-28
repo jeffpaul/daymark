@@ -1897,7 +1897,7 @@
 			return '';
 		}
 		const id = esc(String(item.subscription_id));
-		const label = esc(__('Unsubscribe', 'daymark'));
+		const label = esc(__('Unfollow', 'daymark'));
 		return `<button type="button" class="daymark-stat daymark-stat--unsubscribe" role="menuitem" aria-label="${label}" title="${label}" data-menu-unsubscribe="${id}">${statIcon(
 			UNSUBSCRIBE_GLYPH
 		)}<span class="daymark-stat__label">${label}</span></button>`;
@@ -1979,11 +1979,11 @@
 		const id = esc(String(item.subscription_id));
 		return `<div class="daymark-menu__confirm" data-menu-confirm hidden>
 			<p class="daymark-menu__confirmtext">${esc(
-				__('Unsubscribe from this site? You can re-subscribe anytime.', 'daymark')
+				__('Unfollow this site? You can follow it again anytime.', 'daymark')
 			)}</p>
 			<div class="daymark-menu__confirmactions">
 				<button type="button" class="daymark-btn daymark-btn--danger" data-menu-unsubscribe-confirm="${id}">${esc(
-			__('Unsubscribe', 'daymark')
+			__('Unfollow', 'daymark')
 		)}</button>
 				<button type="button" class="daymark-btn daymark-btn--secondary" data-menu-unsubscribe-cancel>${esc(
 			__('Cancel', 'daymark')
@@ -9062,7 +9062,7 @@
 		if (cancelBtn) {
 			cancelBtn.disabled = true;
 		}
-		confirmBtn.textContent = __('Unsubscribing…', 'daymark');
+		confirmBtn.textContent = __('Unfollowing…', 'daymark');
 		if (status) {
 			status.textContent = '';
 		}
@@ -9081,11 +9081,11 @@
 			if (cancelBtn) {
 				cancelBtn.disabled = false;
 			}
-			confirmBtn.textContent = __('Unsubscribe', 'daymark');
+			confirmBtn.textContent = __('Unfollow', 'daymark');
 			if (status) {
 				status.textContent = sprintf(
 					/* translators: %s: error message */
-					__('Could not unsubscribe. %s', 'daymark'),
+					__('Could not unfollow. %s', 'daymark'),
 					err.message
 				);
 			}
@@ -12833,7 +12833,7 @@
 						}
 						${
 							config.adminSubscriptionsUrl
-								? `<a class="daymark-melink" href="${esc(config.adminSubscriptionsUrl)}"><span class="daymark-melink__label">${esc(__('Subscriptions', 'daymark'))}</span>${leavesAppMarker()}</a>`
+								? `<a class="daymark-melink" href="${esc(config.adminSubscriptionsUrl)}"><span class="daymark-melink__label">${esc(__('Manage sites you follow', 'daymark'))}</span>${leavesAppMarker()}</a>`
 								: ''
 						}
 						${
@@ -21832,7 +21832,7 @@
 		// is managing the subscription itself, in wp-admin.
 		renderSubscriptionIssueItem(item) {
 			const isDead = 'dead_feed' === item.type;
-			const siteLabel = item.site_title || item.site_url || __('A subscribed site', 'daymark');
+			const siteLabel = item.site_title || item.site_url || __('A site you follow', 'daymark');
 			const reason = item.last_error
 				? esc(
 						isDead
@@ -21852,7 +21852,7 @@
 				${this.renderMeta(item)}`;
 			const links = config.adminSubscriptionsUrl
 				? `<a class="daymark-note-card__link daymark-notif__open" href="${esc(config.adminSubscriptionsUrl)}">${esc(
-						__('→ Manage subscriptions', 'daymark')
+						__('→ Manage sites you follow', 'daymark')
 				  )}</a>`
 				: '';
 			return this.renderShell(item, { figure: this.renderFigure(item), body, links });

@@ -959,7 +959,7 @@ class Test_Microsub_Import extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/name="daymark_microsub_entry\[\]"\s+value="0"\s+checked=\'checked\'\s+data-daymark-microsub-import-entry/', $output );
 		// One already followed is checked, disabled, and says so.
 		$this->assertMatchesRegularExpression( '/name="daymark_microsub_entry\[\]"\s+value="1"\s+checked=\'checked\'\s+disabled=\'disabled\'\s+\/>/', $output );
-		$this->assertSame( 1, substr_count( $output, 'already subscribed' ) );
+		$this->assertSame( 1, substr_count( $output, 'already following' ) );
 	}
 
 	public function test_checklist_escapes_what_the_server_sent() {
@@ -1178,7 +1178,7 @@ class Test_Microsub_Import extends WP_UnitTestCase {
 
 		$_GET['daymark_notice'] = 'microsub_imported';
 
-		$this->assertStringContainsString( 'Import complete: 2 subscribed, 0 already subscribed, 0 failed.', $this->render_import_export_tab() );
+		$this->assertStringContainsString( 'Import complete: 2 followed, 0 already followed, 0 failed.', $this->render_import_export_tab() );
 	}
 
 	public function test_confirm_stops_at_its_time_budget_and_keeps_the_rest_waiting() {
@@ -1200,7 +1200,7 @@ class Test_Microsub_Import extends WP_UnitTestCase {
 		$_GET['daymark_notice'] = 'microsub_imported_partial';
 		$output                 = $this->render_import_export_tab();
 
-		$this->assertStringContainsString( 'Imported so far: 1 subscribed, 0 already subscribed, 0 failed.', $output );
+		$this->assertStringContainsString( 'Imported so far: 1 followed, 0 already followed, 0 failed.', $output );
 		$this->assertStringContainsString( '2 sites are still waiting, checked below.', $output );
 
 		// Pressing Import selected again carries on with what was waiting.

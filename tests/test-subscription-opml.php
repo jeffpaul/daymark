@@ -142,7 +142,7 @@ class Test_Subscription_OPML extends WP_UnitTestCase {
 		$this->assertSame( 'https://a.example/', $outline->getAttribute( 'htmlUrl' ) );
 
 		$titles = $xpath->query( '//head/title' );
-		$this->assertSame( 'Daymark Subscriptions', $titles->item( 0 )->nodeValue );
+		$this->assertSame( 'Sites followed with Daymark', $titles->item( 0 )->nodeValue );
 	}
 
 	/** export() includes a dead-flagged (status = 'error') subscription — a still-worth-backing-up follow (locked-in scoping decision #2). */

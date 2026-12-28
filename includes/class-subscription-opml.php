@@ -83,7 +83,7 @@ class Daymark_Subscription_OPML {
 
 		$head = $dom->createElement( 'head' );
 		$opml->appendChild( $head );
-		$head->appendChild( $dom->createElement( 'title', __( 'Daymark Subscriptions', 'daymark' ) ) );
+		$head->appendChild( $dom->createElement( 'title', __( 'Sites followed with Daymark', 'daymark' ) ) );
 		// RFC 822 date, the format OPML's own spec expects for dateCreated.
 		$head->appendChild( $dom->createElement( 'dateCreated', gmdate( 'D, d M Y H:i:s \G\M\T' ) ) );
 
@@ -371,7 +371,7 @@ class Daymark_Subscription_OPML {
 				'daymark_subscription_opml_too_many_entries',
 				sprintf(
 					/* translators: %d: maximum number of OPML entries allowed in one import. */
-					__( 'This file has more subscriptions than can be imported at once (max %d). Split it into smaller files and try again.', 'daymark' ),
+					__( 'This file has more feeds than can be imported at once (max %d). Split it into smaller files and try again.', 'daymark' ),
 					$max_entries
 				),
 				array( 'status' => 400 )

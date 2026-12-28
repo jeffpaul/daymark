@@ -209,7 +209,7 @@ class Daymark_Subscriptions {
 		if ( '' === $feed_url ) {
 			return new WP_Error(
 				'daymark_subscription_invalid_feed_url',
-				__( 'A feed URL is required to create a subscription.', 'daymark' ),
+				__( 'A feed URL is required to follow a site.', 'daymark' ),
 				array( 'status' => 400 )
 			);
 		}
@@ -217,7 +217,7 @@ class Daymark_Subscriptions {
 		if ( $this->get_by_feed_url( $feed_url ) ) {
 			return new WP_Error(
 				'daymark_subscription_duplicate',
-				__( 'A subscription for this feed already exists.', 'daymark' ),
+				__( 'This feed is already followed.', 'daymark' ),
 				array( 'status' => 409 )
 			);
 		}
@@ -247,7 +247,7 @@ class Daymark_Subscriptions {
 			// the UNIQUE key rejects the second row instead of a fatal.
 			return new WP_Error(
 				'daymark_subscription_insert_failed',
-				__( 'This subscription could not be saved. It may already exist.', 'daymark' ),
+				__( 'This feed could not be followed. It may already be followed.', 'daymark' ),
 				array( 'status' => 409 )
 			);
 		}
@@ -968,7 +968,7 @@ class Daymark_Subscriptions {
 		if ( null === $subscription ) {
 			return new WP_Error(
 				'daymark_subscription_not_found',
-				__( 'Subscription not found.', 'daymark' ),
+				__( 'Followed site not found.', 'daymark' ),
 				array( 'status' => 404 )
 			);
 		}

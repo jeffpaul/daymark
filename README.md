@@ -22,7 +22,7 @@
 ## Your friends, your feed, your site
 
 Daymark is your own social app, built on your WordPress site. Follow the
-people you care about by subscribing to their blogs and websites. Their
+blogs and websites of the people you care about. Their
 new posts arrive in one simple timeline, newest first, with no algorithm
 and no ads, and you can like, comment on, reblog, bookmark, or share any
 of them without leaving the app. It works like a feed reader that follows
@@ -162,7 +162,7 @@ Every Mark is a standard WordPress `post` — no custom post type — with
   on it;
 - **conversation backflow** that brings replies back as native WordPress
   comments;
-- a **subscriptions/Timeline-following** system for reading other sites'
+- a **following** system, with a Timeline, for reading other sites'
   content (RSS/Atom, the WordPress REST API, microformats2, and the
   Friends plugin) alongside your own Marks.
 
@@ -175,7 +175,7 @@ how that works from a user's side.
 
 - WordPress 7.1+ (the bundled AI Client powers optional AI Assist)
 - PHP 8.2+
-- To like subscribed posts: nothing extra for sites that accept Webmentions,
+- To like followed posts: nothing extra for sites that accept Webmentions,
   which includes every Daymark site (Daymark sends and receives Webmentions
   itself unless the [Webmention](https://wordpress.org/plugins/webmention/)
   plugin is active). For other sites: [Jetpack](https://wordpress.org/plugins/jetpack/)
@@ -184,7 +184,7 @@ how that works from a user's side.
   plugin 8.1.0+ with your user enabled as an author (for Mastodon and other
   fediverse posts). A site bridged with [Bridgy Fed](https://fed.brid.gy/)
   can instead like fediverse and Bluesky posts through Webmention (check "This site is bridged with Bridgy Fed" on the Connectors tab).
-  Without any of these, subscribed posts show no Like icon.
+  Without any of these, followed posts show no Like icon.
   These plugins are listed on Settings -> Daymark -> Connectors.
 
 ### Extending Daymark

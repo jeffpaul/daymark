@@ -387,7 +387,7 @@ class Test_Subscriptions extends WP_UnitTestCase {
 				array(
 					'status'                    => 'error',
 					'consecutive_failure_count' => 7,
-					'last_error'                => 'This subscription\'s feed could not be reached or parsed.',
+					'last_error'                => 'This site\'s feed could not be reached or parsed.',
 				)
 			)
 		);

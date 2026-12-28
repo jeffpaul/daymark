@@ -28,6 +28,7 @@ can't act on them.
 
 - Daymark's screens are calmer and hold still. While a screen loads you see the outline of what is coming, so posts and buttons no longer jump as they arrive. Tapping anywhere on a notification opens it, not only its title. A quote card loses its colored side bar, "Where this went" shows a badge only when something didn't work, and a few lines of text that repeated what was already on the screen are gone. ([#670](https://github.com/jeffpaul/daymark/pull/670))
 - Daymark's screens carry less decoration and say each thing once. Headings are in normal type instead of capitals, lists of sites, categories and destinations are one simple list instead of a stack of boxes, and a followed site's icon no longer shows twice on a post without a picture. In wp-admin, the Connectors tab points to the one plugin to start with. ([#671](https://github.com/jeffpaul/daymark/pull/671))
+- Daymark now says "follow" everywhere. Settings -> Daymark -> Subscriptions is now the Following tab, and Subscribe and Unsubscribe are Follow and Unfollow, in the app and in settings alike. Nothing about the sites you follow changes, and old links to the tab still work. ([#672](https://github.com/jeffpaul/daymark/pull/672))
 
 ### Fixed
 

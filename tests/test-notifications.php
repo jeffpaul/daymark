@@ -98,7 +98,7 @@ class Test_Notifications extends WP_UnitTestCase {
 					'status'                    => 'error',
 					'consecutive_failure_count' => 7,
 					'last_checked_at'           => '2026-01-01 00:00:00',
-					'last_error'                => 'This subscription\'s feed could not be reached or parsed.',
+					'last_error'                => 'This site\'s feed could not be reached or parsed.',
 				)
 			)
 		);
@@ -116,7 +116,7 @@ class Test_Notifications extends WP_UnitTestCase {
 		);
 
 		$this->assertCount( 1, $dead_feed_items );
-		$this->assertSame( 'This subscription\'s feed could not be reached or parsed.', $dead_feed_items[0]['last_error'] );
+		$this->assertSame( 'This site\'s feed could not be reached or parsed.', $dead_feed_items[0]['last_error'] );
 	}
 
 	/** A healthy subscription (no failures at all) never appears as a subscription-issue item — `dead_feed` or `feed_issue`. */
