@@ -578,6 +578,7 @@ final class Daymark_Plugin {
 		$this->push->register();
 		$this->followers->register();
 		Daymark_Link_Notes::register();
+		Daymark_Friend_Follow_Lists::register();
 		$this->follow_link->register();
 		$this->abilities->register();
 		// Check the original sites for replies to comments sent from
@@ -668,6 +669,7 @@ final class Daymark_Plugin {
 		Daymark_Subscription_Poller::unschedule();
 		Daymark_Followers::unschedule();
 		Daymark_Link_Notes::unschedule();
+		Daymark_Friend_Follow_Lists::unschedule();
 		Daymark_Uploads::unschedule();
 		flush_rewrite_rules();
 	}
