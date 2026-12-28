@@ -202,6 +202,22 @@ class Daymark_Subscription_Post_Type {
 			)
 		);
 
+		// A JSON list of the other sites this post links to, by host (issue
+		// #623). Written only by Daymark_Link_Notes::store(), which cleans
+		// it; kept out of REST because nothing in the app reads it per post.
+		register_post_meta(
+			self::POST_TYPE,
+			Daymark_Link_Notes::META,
+			array(
+				'type'          => 'string',
+				'description'   => __( 'The other sites this post links to, as a JSON list of hosts.', 'daymark' ),
+				'single'        => true,
+				'default'       => '',
+				'show_in_rest'  => false,
+				'auth_callback' => $auth_callback,
+			)
+		);
+
 		// Nullable, JSON-encoded string (e.g. resolved embed/enclosure/
 		// oEmbed data for video/image/gallery/audio formats).
 		register_post_meta(
