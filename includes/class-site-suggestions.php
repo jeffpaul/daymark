@@ -290,6 +290,17 @@ class Daymark_Site_Suggestions {
 	}
 
 	/**
+	 * Whether the site at an address is followed already, active or not,
+	 * by the same rule the list itself uses (see is_followed()).
+	 *
+	 * @param array{host: string, path: string} $address address() result.
+	 * @return bool
+	 */
+	public static function is_followed_address( array $address ): bool {
+		return self::is_followed( $address, self::followed() );
+	}
+
+	/**
 	 * The addresses of every site this one follows, active or not.
 	 *
 	 * @return array<int, array{host: string, path: string}>
