@@ -1,6 +1,6 @@
 # Photo filters in the composer (issue #608)
 
-Design, 28 December 2026. Status: waiting for Jeff's approval. Nothing is built.
+Design, 28 December 2026. Status: approved by Jeff on 28 December 2026 and built in pull request #674.
 
 ## Summary
 

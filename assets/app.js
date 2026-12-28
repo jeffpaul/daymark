@@ -4207,6 +4207,8 @@
 						// Crop and rotate: see mediaEditOf().
 						original: m.original || '',
 						editable: !!m.editable,
+						// Whether it can take a filter (CreateScreen.canFilterPhoto()).
+						lookable: !!m.lookable,
 						edit: m.edit ? mediaEditOf(m) : null,
 				  })),
 			// Files taken off the Mark (see state.removedMediaIds).
@@ -19814,6 +19816,9 @@
 		onKeydown: null,
 		// Which half of the Filter / Shape switch is showing.
 		tab: 'filter',
+		// Whether a filter has been picked for the photo now showing, which
+		// is when "Use … on every photo" may be offered.
+		lookPicked: false,
 
 		isOpen() {
 			return !!(this.el && !this.el.hidden);
@@ -19837,6 +19842,7 @@
 			if (!keepTab) {
 				this.tab = 'filter';
 			}
+			this.lookPicked = false;
 			if (!this.el) {
 				this.el = document.createElement('div');
 				this.el.className = 'daymark-sheet';
@@ -20025,8 +20031,10 @@
 			);
 		},
 
-		// "Use Warm on every photo", under the filter row: shown while
-		// another photo has a different filter, and named for this photo's.
+		// "Use Warm on every photo", under the filter row: shown after a
+		// pick for this photo, while another photo has a different filter,
+		// and named for this photo's. A photo only stepped to doesn't offer
+		// to put its own filter (or none) on the others.
 		syncLookAll() {
 			const button = this.el && this.el.querySelector('[data-edit-look-all]');
 			const found = CreateScreen.findMedia(this.key);
@@ -20038,7 +20046,7 @@
 				__('Use %s on every photo', 'daymark'),
 				lookName(mediaEditOf(found.item.ref).look)
 			);
-			button.hidden = 'filter' !== this.tab || !this.photosWithAnotherLook().length;
+			button.hidden = !this.lookPicked || 'filter' !== this.tab || !this.photosWithAnotherLook().length;
 		},
 
 		// A tap on it: every other photo takes this photo's filter.
@@ -20190,6 +20198,7 @@
 			if (!found || !CreateScreen.canFilterPhoto(found.item)) {
 				return;
 			}
+			this.lookPicked = true;
 			this.changeEdit({ look: id });
 			const look = mediaEditOf(found.item.ref).look;
 			this.say(

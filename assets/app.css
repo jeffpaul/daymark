@@ -4133,6 +4133,14 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	outline-offset: 2px;
 }
 
+/* The action row below is pinned over the panel's bottom edge, and a
+   browser counts what is under it as in view. This keeps a focused box
+   (alt text, the order buttons) scrolled clear of it: the row's height
+   and a little air. */
+.daymark-sheet__panel--media {
+	scroll-padding-block-end: calc(96px + env(safe-area-inset-bottom, 0px));
+}
+
 /* Done and "Next photo" stay at the bottom of the sheet while the rest
    scrolls under them, so a taller sheet never hides the way out. The row
    takes over the panel's own bottom padding (the home indicator's room

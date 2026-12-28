@@ -3029,11 +3029,74 @@ test('photo sheet: one tap puts a filter on every photo, and skips a video', asy
 	await expect(page.locator('[data-sheet-live]')).toHaveText('Filter removed from every photo.');
 	await expect(page.locator('.daymark-strip__thumb[style*="daymark-look"]')).toHaveCount(0);
 
+	// The offer follows a pick. The next photo, not yet touched, doesn't
+	// offer to put its own Original on the photo that was just given Vivid.
+	await page.locator('[data-edit-look="vivid"]').click();
+	await expect(all).toBeVisible();
+	await page.locator('[data-sheet-next]').click();
+	await expect(page.locator('#daymark-media-title')).toHaveText('Photo 2 of 3');
+	await expect(page.locator('[data-edit-look="original"]')).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('[data-edit-look-all]')).toBeHidden();
+
 	// The video's own sheet has no filters.
 	await page.locator('[data-sheet-done]').click();
 	await openMediaSheet(page, 2);
 	await expect(page.locator('[data-sheet-looks]')).toHaveCount(0);
 	await expect(page.locator('[data-edit-look-all]')).toHaveCount(0);
+});
+
+// A Mark saved while offline waits on this device. Reopened from there,
+// its photo still has its filter row, with the filter it was given.
+test('photo sheet: a Mark reopened from the offline queue keeps its filter row', async ({ page }) => {
+	const caption = `E2E filter queued ${RUN_ID}`;
+
+	await loginAs(page);
+	await page.goto('/daymark');
+	const id = await createPhotoDraft(page, caption, ['tests/e2e/fixtures/test-image.png']);
+	await page.goto(`/daymark?daymark_draft=${id}#create`);
+	await expect(page.locator('.daymark-strip__thumb')).toHaveCount(1);
+
+	await openMediaSheet(page);
+	await page.locator('[data-edit-look="mono"]').click();
+	await page.locator('[data-sheet-done]').click();
+
+	await page.context().setOffline(true);
+	try {
+		await page.locator('[data-action="save-draft"]').click();
+		const pendingRow = page.locator('[data-resume-pending]').filter({ hasText: caption });
+		await expect(pendingRow).toBeVisible();
+		await pendingRow.click();
+		await expect(page.locator('#daymark-caption')).toHaveValue(caption);
+		await expect(page.locator('.daymark-strip__thumb').first()).toHaveAttribute('style', /daymark-look-mono/);
+		await openMediaSheet(page);
+		await expect(page.locator('[data-edit-look]')).toHaveCount(8);
+		await expect(page.locator('[data-edit-look="mono"]')).toHaveAttribute('aria-pressed', 'true');
+		await page.locator('[data-sheet-done]').click();
+	} finally {
+		await page.context().setOffline(false);
+	}
+});
+
+// Done stays at the bottom of the sheet. On a short screen the box being
+// typed in must still be brought into view above it, not left under it.
+test('photo sheet: the alt text box is not hidden under Done on a short screen', async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 600 });
+	await loginAs(page);
+	await page.goto('/daymark');
+	await openComposer(page, 'image');
+	await page.setInputFiles('#daymark-file-input', 'tests/e2e/fixtures/test-image.png');
+	await openMediaSheet(page);
+	await page.locator('#daymark-media-alt').focus();
+	await expect
+		.poll(async () =>
+			page.evaluate(() => {
+				const box = document.querySelector('#daymark-media-alt').getBoundingClientRect();
+				const actions = document.querySelector('[data-sheet-actions]').getBoundingClientRect();
+				const panel = document.querySelector('.daymark-sheet__panel').getBoundingClientRect();
+				return box.top >= panel.top && box.bottom <= actions.top + 1;
+			})
+		)
+		.toBe(true);
 });
 
 // Where the site's image library can't make filters, the sheet is as it
