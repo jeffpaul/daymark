@@ -473,7 +473,7 @@ class Daymark_Comment_Delivery {
 		if ( is_wp_error( $response ) ) {
 			return new WP_Error(
 				'daymark_comment_delivery_failed',
-				__( "Your comment couldn't be delivered — the site didn't respond.", 'daymark' ),
+				__( "Your comment couldn't be delivered, because the site didn't respond.", 'daymark' ),
 				array( 'status' => 502 )
 			);
 		}
@@ -496,7 +496,7 @@ class Daymark_Comment_Delivery {
 			if ( 'rest_comment_login_required' === $error_code ) {
 				return new WP_Error(
 					'daymark_comment_requires_login',
-					__( "This site's own API doesn't accept comments from anonymous visitors — a default WordPress restriction on the destination site, not a problem with your Daymark account. You'll need to comment on the original post directly, or ask the site owner to enable Webmention.", 'daymark' ),
+					__( "This site doesn't take comments sent from other apps, which is how WordPress is set up by default. Comment on the original post instead, or ask the site's owner to turn on Webmention.", 'daymark' ),
 					array( 'status' => 401 )
 				);
 			}

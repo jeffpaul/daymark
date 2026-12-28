@@ -470,7 +470,7 @@ class Test_Comment_Delivery extends WP_UnitTestCase {
 		$this->assertWPError( $result );
 		$this->assertSame( 'daymark_comment_requires_login', $result->get_error_code() );
 		$this->assertStringNotContainsString( 'Sorry, you must be logged in to comment.', $result->get_error_message() );
-		$this->assertStringContainsString( "site's own API", $result->get_error_message() );
+		$this->assertStringContainsString( "doesn't take comments sent from other apps", $result->get_error_message() );
 	}
 
 	/** Neither a Webmention endpoint nor a discoverable REST post -> undeliverable. */

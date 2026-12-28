@@ -438,11 +438,9 @@ h2[tabindex='-1']:focus {
 }
 
 .daymark-section-heading {
-	font-size: 14px;
+	font-size: 16px;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--daymark-text-secondary);
+	color: var(--daymark-text-primary);
 }
 
 /* Awareness note: other publishing plugins that will also share a Mark. */
@@ -512,9 +510,7 @@ h2[tabindex='-1']:focus {
 	flex-shrink: 0;
 	font-size: 14px;
 	font-weight: 600;
-	text-transform: uppercase;
-	letter-spacing: 0.06em;
-	color: var(--daymark-text-secondary);
+	color: var(--daymark-text-primary);
 }
 
 .daymark-publish-fold__value {
@@ -523,12 +519,18 @@ h2[tabindex='-1']:focus {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	font-size: 14px;
-	color: var(--daymark-text-primary);
+	color: var(--daymark-text-secondary);
 }
 
 .daymark-publish-fold__note {
 	font-size: 12px;
 	color: var(--daymark-text-muted);
+}
+
+/* Open, the fold's body says this in full (refreshRememberedNote(),
+   app.js), so the summary only says it while folded. */
+.daymark-publish-fold[open] .daymark-publish-fold__note {
+	display: none;
 }
 
 .daymark-publish-fold__body {
@@ -925,7 +927,7 @@ h2[tabindex='-1']:focus {
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	box-shadow: 0 8px 18px -6px rgba(201, 58, 6, 0.55), 0 0 0 5px var(--daymark-bg);
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2), 0 0 0 5px var(--daymark-bg);
 	cursor: pointer;
 }
 
@@ -1519,17 +1521,6 @@ h2[tabindex='-1']:focus {
 	font-weight: 700;
 }
 
-.daymark-recent__thumbwrap--media .daymark-recent__thumb--siteicon {
-	/* A site-icon-as-banner would otherwise stretch a small favicon across
-	   176px of width — cap it to something recognizable instead, centered
-	   on the accent-wash background the surrounding placeholder rule
-	   already sets up. */
-	width: 64px;
-	height: 64px;
-	margin: auto;
-	padding: 0;
-}
-
 /* A Checkin Mark's own map-preview banner (osmTileForLocation()/
    renderCheckinMapPreview() in app.js) is a single square OpenStreetMap
    tile, not a wide photo — square, not this banner's usual 176px-tall
@@ -1593,17 +1584,6 @@ h2[tabindex='-1']:focus {
 	border-radius: var(--daymark-radius-sm);
 	object-fit: cover;
 	background: var(--daymark-surface);
-}
-
-/* A subscription card's thumbnail slot falls back to the subscription's
-   own site icon when the post has no featured image of its own (see
-   renderCardMedia() in app.js) — a favicon is rarely a clean 48x48 square
-   the way a real featured image is, so `cover` would crop it awkwardly;
-   `contain` (plus the base rule's surface-color background as
-   letterboxing) keeps the whole icon visible instead. */
-.daymark-recent__thumb--siteicon {
-	object-fit: contain;
-	padding: 8px;
 }
 
 .daymark-recent__thumb--glyph,
@@ -1954,7 +1934,6 @@ button.daymark-stat {
 
 .daymark-stat--active {
 	color: var(--daymark-accent);
-	font-weight: 600;
 }
 
 /* Your own Mark's row: other people's engagement as text on the left, and
@@ -1970,6 +1949,7 @@ button.daymark-stat {
 	display: inline-flex;
 	flex-wrap: wrap;
 	align-items: center;
+	gap: 0 12px;
 	margin-inline-end: auto;
 	min-width: 0;
 	font-size: 13px;
@@ -2203,7 +2183,7 @@ button.daymark-stat {
 	border: 1px solid var(--daymark-border);
 	border-radius: var(--daymark-radius);
 	background: var(--daymark-bg);
-	box-shadow: 0 8px 24px rgba(46, 0, 84, 0.16);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 /* Every entry inside the overflow menu reads as a full-width, icon+label
@@ -2404,7 +2384,6 @@ button.daymark-stat {
    pointer user can always tell "where I am" from "what I'm touching". */
 .daymark-bottomnav__link.is-active {
 	color: var(--daymark-accent);
-	font-weight: 600;
 }
 
 .daymark-bottomnav__link.is-active .daymark-icon {
@@ -3390,6 +3369,21 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	min-height: var(--daymark-input-height);
 }
 
+/* A search box's clear button, in the text's own grey instead of the
+   browser's blue. */
+.daymark-input[type="search"]::-webkit-search-cancel-button {
+	appearance: none;
+	-webkit-appearance: none;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: var(--daymark-spacing-sm);
+	background: var(--daymark-text-secondary);
+	cursor: pointer;
+	--daymark-clear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6L6 18'/%3E%3C/svg%3E");
+	-webkit-mask: var(--daymark-clear) center / contain no-repeat;
+	mask: var(--daymark-clear) center / contain no-repeat;
+}
+
 .daymark-textarea {
 	resize: vertical;
 	min-height: 112px;
@@ -3443,20 +3437,35 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	gap: var(--daymark-spacing-sm);
 }
 
+/* The Following page's sites: one card, a row each, like Me's Connections
+   card. The name opens that site's posts; the star is its own control. */
+.daymark-following__list:has(.daymark-follow__row, .daymark-skeleton) {
+	border: 1px solid var(--daymark-border);
+	border-radius: var(--daymark-radius);
+	overflow: hidden;
+}
+
 .daymark-follow__row {
 	display: flex;
 	align-items: center;
-	gap: var(--daymark-spacing-xs);
+}
+
+.daymark-follow__row + .daymark-follow__row,
+.daymark-following__list .daymark-skeleton + .daymark-skeleton {
+	border-block-start: 1px solid var(--daymark-border);
 }
 
 .daymark-follow__row .daymark-recent__item {
 	flex: 1;
 	min-width: 0;
+	border: none;
+	border-radius: 0;
 }
 
 .daymark-follow__star {
 	flex-shrink: 0;
 	min-height: var(--daymark-tap-min);
+	margin-inline-end: var(--daymark-spacing-xs);
 }
 
 .daymark-follow__star:focus-visible {
@@ -3598,7 +3607,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-sheet__backdrop {
 	position: absolute;
 	inset: 0;
-	background: rgba(46, 0, 84, 0.45);
+	background: rgba(0, 0, 0, 0.45);
 	border: none;
 	padding: 0;
 	cursor: pointer;
@@ -3615,6 +3624,8 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	max-height: 85%;
 	overflow-y: auto;
 	background: var(--daymark-bg);
+	/* On dark, the sheet and the dimmed page are close in color. */
+	border-block-start: 1px solid var(--daymark-border);
 	border-radius: var(--daymark-radius) var(--daymark-radius) 0 0;
 	padding: var(--daymark-spacing-lg) var(--daymark-spacing-md);
 	padding-bottom: calc(var(--daymark-spacing-lg) + env(safe-area-inset-bottom, 0px));
@@ -4451,26 +4462,30 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
-	gap: var(--daymark-spacing-sm);
 }
 
-.daymark-dest {
-	border: 1px solid var(--daymark-border);
-	border-radius: var(--daymark-radius);
-	background: var(--daymark-bg);
-}
-
-.daymark-dest--locked {
-	background: var(--daymark-surface);
+.daymark-dest + .daymark-dest {
+	border-block-start: 1px solid var(--daymark-border);
 }
 
 .daymark-dest__row {
 	display: flex;
 	align-items: center;
 	gap: var(--daymark-spacing-md);
-	min-height: 64px;
-	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
+	min-height: 56px;
+	padding-block: var(--daymark-spacing-sm);
 	cursor: pointer;
+}
+
+/* On Me, a list of switches is a card like Connections and the links
+   beside it. In a sheet or a fold it already sits inside one. */
+.daymark-mepush .daymark-destlist {
+	border: 1px solid var(--daymark-border);
+	border-radius: var(--daymark-radius);
+}
+
+.daymark-mepush .daymark-dest__row {
+	padding-inline: var(--daymark-spacing-md);
 }
 
 .daymark-dest--locked .daymark-dest__row {
@@ -4479,10 +4494,6 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 
 /* Connector can't represent the current Mark type (e.g. a note to
    Instagram): visible but not selectable. */
-.daymark-dest--unsupported {
-	background: var(--daymark-surface);
-}
-
 .daymark-dest--unsupported .daymark-dest__row {
 	cursor: default;
 	opacity: 0.55;
@@ -4507,7 +4518,6 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	align-items: center;
 	gap: var(--daymark-spacing-sm);
 	max-inline-size: 100%;
-	margin-block-end: var(--daymark-spacing-xs);
 }
 
 .daymark-dest__siteicon {
@@ -4568,6 +4578,13 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-dest__via {
 	color: var(--daymark-text-secondary);
 	font-size: 12px;
+}
+
+/* Where your site's switch would be: it can't be turned off. */
+.daymark-dest__always {
+	flex-shrink: 0;
+	color: var(--daymark-text-secondary);
+	font-size: 14px;
 }
 
 /* The sheet's body already spaces its parts. */
@@ -4679,13 +4696,11 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	padding: 0;
 	display: flex;
 	flex-direction: column;
-	gap: var(--daymark-spacing-sm);
 	text-align: start;
 }
 
-.daymark-syndication__item {
-	border: 1px solid var(--daymark-border);
-	border-radius: var(--daymark-radius-sm);
+.daymark-syndication > li + li {
+	border-block-start: 1px solid var(--daymark-border);
 }
 
 .daymark-syndication__row {
@@ -4694,7 +4709,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	justify-content: space-between;
 	gap: var(--daymark-spacing-md);
 	min-height: var(--daymark-tap-min);
-	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
+	padding: 0 var(--daymark-spacing-sm);
 	font-size: 14px;
 }
 
@@ -4711,7 +4726,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-syndication__recency,
 .daymark-syndication__note {
 	margin: 0;
-	padding: 0 var(--daymark-spacing-md) var(--daymark-spacing-sm);
+	padding: 0 var(--daymark-spacing-sm) var(--daymark-spacing-sm);
 	font-size: 12px;
 	color: var(--daymark-text-muted);
 }
@@ -4791,12 +4806,15 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	text-align: center;
 }
 
+/* Pulled up under the tabs and in over the list: its button is a full tap
+   target tall, so the space around its text is already there. */
 .daymark-notif-toolbar {
 	display: flex;
 	flex-wrap: nowrap;
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--daymark-spacing-sm);
+	margin-block: calc(-1 * var(--daymark-spacing-lg)) calc(-1 * var(--daymark-spacing-md));
 }
 
 .daymark-notif-toolbar__markall {
@@ -5290,6 +5308,12 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	color: var(--daymark-text-muted);
 }
 
+/* Where it came from, then when: space keeps the parts apart. */
+.daymark-note-card__meta > span + span,
+.daymark-oembed-preview__site > span + span {
+	margin-inline-start: 12px;
+}
+
 .daymark-note-card__links {
 	display: flex;
 	flex-wrap: wrap;
@@ -5350,10 +5374,8 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 
 .daymark-skeleton--site {
 	gap: var(--daymark-spacing-md);
-	min-height: 66px;
+	min-height: 64px;
 	padding: var(--daymark-spacing-sm) var(--daymark-spacing-md);
-	border: 1px solid var(--daymark-border);
-	border-radius: var(--daymark-radius);
 	box-sizing: border-box;
 }
 
@@ -5584,6 +5606,22 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	font-size: 14px;
 	font-weight: 600;
 	cursor: pointer;
+}
+
+/* The app's own arrow, as far from the end as the label is from the start
+   (the browser's sits against the edge). The same grey reads on light and
+   dark. */
+select.daymark-sourcefilter {
+	appearance: none;
+	-webkit-appearance: none;
+	padding-inline-end: calc(var(--daymark-spacing-md) + 22px);
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23808080' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: calc(100% - var(--daymark-spacing-md)) 50%;
+}
+
+[dir="rtl"] select.daymark-sourcefilter {
+	background-position: var(--daymark-spacing-md) 50%;
 }
 
 .daymark-sourcefilter:focus-visible {
@@ -6379,9 +6417,9 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	justify-content: center;
 	width: var(--daymark-tap-min);
 	height: var(--daymark-tap-min);
-	border: 1px solid var(--daymark-border);
+	border: none;
 	border-radius: var(--daymark-radius-sm);
-	background: var(--daymark-bg);
+	background: none;
 	color: var(--daymark-text-secondary);
 	cursor: pointer;
 }
@@ -6389,7 +6427,6 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 .daymark-recent__menubtn:hover,
 .daymark-recent__menubtn:focus-visible {
 	color: var(--daymark-accent);
-	border-color: var(--daymark-accent-light);
 }
 
 .daymark-menu {
@@ -6402,7 +6439,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	border: 1px solid var(--daymark-border);
 	border-radius: var(--daymark-radius);
 	background: var(--daymark-bg);
-	box-shadow: 0 8px 24px rgba(46, 0, 84, 0.16);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 .daymark-menu__actions {
@@ -6707,7 +6744,7 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	border: 1px solid var(--daymark-border);
 	border-radius: 999px;
 	background: var(--daymark-bg);
-	box-shadow: 0 8px 24px rgba(46, 0, 84, 0.16);
+	box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
 }
 
 @supports (background: color-mix(in srgb, red 50%, transparent)) and ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
@@ -7045,6 +7082,11 @@ a.daymark-meconn__row:focus-visible .daymark-melink__external {
 	border-radius: var(--daymark-radius);
 	background: var(--daymark-bg);
 	padding: var(--daymark-spacing-sm);
+}
+
+/* One frame at a time: the card's own border gives way to it. */
+.daymark-recent__item-wrap:has(.daymark-recent__routing:not([hidden])) .daymark-recent__item {
+	border-color: transparent;
 }
 
 /* --- Reduced motion --- */

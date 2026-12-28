@@ -143,8 +143,12 @@ class Test_QR_Code extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<rect width="37" height="37" fill="#fff"/>', $svg );
 	}
 
-	/** The welcome notice and the General tab both show the app's QR code. */
-	public function test_code_shown_in_notice_and_general_tab(): void {
+	/**
+	 * The welcome notice shows the app's QR code, and so does the General
+	 * tab once the notice is gone. While it's up, the tab leaves out the
+	 * code and the bookmarklet, since the notice has both.
+	 */
+	public function test_code_shown_in_notice_then_general_tab(): void {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		update_option( Daymark_Admin_Welcome::OPTION, '1' );
 
@@ -155,13 +159,20 @@ class Test_QR_Code extends WP_UnitTestCase {
 		$_GET['tab'] = 'general';
 		ob_start();
 		( new Daymark_Admin_Subscriptions() )->render_page();
+		$with_notice = (string) ob_get_clean();
+
+		delete_option( Daymark_Admin_Welcome::OPTION );
+		ob_start();
+		( new Daymark_Admin_Subscriptions() )->render_page();
 		$general = (string) ob_get_clean();
 		unset( $_GET['tab'] );
-		delete_option( Daymark_Admin_Welcome::OPTION );
 
 		$this->assertStringContainsString( '<svg', $notice );
 		$this->assertStringContainsString( 'QR code for the Daymark app address', $notice );
+		$this->assertStringNotContainsString( 'Open Daymark on your phone', $with_notice );
+		$this->assertStringNotContainsString( 'Reblog, Like, and Follow from your browser', $with_notice );
 		$this->assertStringContainsString( 'Open Daymark on your phone', $general );
+		$this->assertStringContainsString( 'Reblog, Like, and Follow from your browser', $general );
 		$this->assertStringContainsString( '<svg', $general );
 		$this->assertStringContainsString( esc_html( Daymark_Routes::app_url() ), $general );
 	}
