@@ -813,4 +813,17 @@ class Test_Subscription_Source_WordPress extends WP_UnitTestCase {
 		$this->assertSame( 'repost', $normalized['interaction'] );
 		$this->assertSame( 'https://third.example/post/', $normalized['interaction_url'] );
 	}
+
+	/** normalize() hands on the other sites the post links to, for "Sites you might follow" (issue #623). */
+	public function test_normalize_hands_on_linked_sites() {
+		$normalized = $this->source->normalize(
+			array(
+				'link'    => 'https://ana.example/2026/a-post/',
+				'title'   => array( 'rendered' => 'Item' ),
+				'content' => array( 'rendered' => '<p>See <a href="https://elena.example/post/">this</a> and <a href="https://ana.example/other/">mine</a>.</p>' ),
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
+	}
 }

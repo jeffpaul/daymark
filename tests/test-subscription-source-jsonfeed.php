@@ -240,4 +240,18 @@ class Test_Subscription_Source_Jsonfeed extends WP_UnitTestCase {
 		$row = $subscriptions->get_by_feed_url( 'https://micro.example/feed.json' );
 		$this->assertSame( 'jsonfeed', $row['source_type'] );
 	}
+
+	/** normalize() hands on the other sites the post links to, for "Sites you might follow" (issue #623). */
+	public function test_normalize_hands_on_linked_sites() {
+		$source     = new Daymark_Subscription_Source_Jsonfeed();
+		$normalized = $source->normalize(
+			array(
+				'_base_url'    => 'https://ana.example/feed.json',
+				'url'          => 'https://ana.example/2026/a-post/',
+				'content_html' => '<p>See <a href="https://elena.example/post/">this</a> and <a href="https://ana.example/other/">mine</a>.</p>',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
+	}
 }

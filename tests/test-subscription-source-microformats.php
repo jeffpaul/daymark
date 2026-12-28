@@ -576,4 +576,20 @@ JSON;
 		$this->assertCount( 2, $raw_items );
 		$this->assertSame( 'Hello World', $raw_items[0]['name'] );
 	}
+
+	/** normalize() hands on the other sites the post links to, for "Sites you might follow" (issue #623). */
+	public function test_normalize_hands_on_linked_sites() {
+		$normalized = $this->source->normalize(
+			array(
+				'name'         => 'A note',
+				'permalink'    => 'https://ana.example/2026/a-post/',
+				'content_html' => '<p>See <a href="https://elena.example/post/">this</a> and <a href="https://ana.example/other/">mine</a>.</p>',
+				'photos'       => array(),
+				'videos'       => array(),
+				'audios'       => array(),
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
+	}
 }

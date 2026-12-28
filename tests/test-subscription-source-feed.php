@@ -436,6 +436,7 @@ XML;
 				'raw_media',
 				'link_url',
 				'gallery_images',
+				'linked_sites',
 			),
 			array_keys( $normalized )
 		);
@@ -1236,5 +1237,29 @@ XML;
 		// A feed that names none leaves it empty.
 		$this->assertIsArray( $source->parse_raw_feed_body( str_replace( 'rel="self"', 'rel="alternate"', $body ) ) );
 		$this->assertSame( '', $source->get_last_self_url() );
+	}
+
+	/** normalize() hands on the other sites the post links to, for "Sites you might follow" (issue #623). */
+	public function test_normalize_hands_on_linked_sites() {
+		$normalized = $this->source->normalize(
+			array(
+				'permalink' => 'https://ana.example/2026/a-post/',
+				'content'   => '<p>See <a href="https://elena.example/post/">this</a> and <a href="https://ana.example/other/">mine</a>.</p>',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
+	}
+
+	/** A feed that carries only a summary still hands on the links in it. */
+	public function test_normalize_reads_linked_sites_from_the_description_when_there_is_no_content() {
+		$normalized = $this->source->normalize(
+			array(
+				'permalink'   => 'https://ana.example/2026/a-post/',
+				'description' => '<p>See <a href="https://elena.example/post/">this</a>.</p>',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
 	}
 }

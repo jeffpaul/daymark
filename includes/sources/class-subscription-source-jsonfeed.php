@@ -295,6 +295,8 @@ class Daymark_Subscription_Source_Jsonfeed implements Daymark_Subscription_Sourc
 			'raw_media'          => array_values( array_unique( $raw_media ) ),
 			'link_url'           => $link_url,
 			'gallery_images'     => 'gallery' === $post_format ? Daymark_Subscription_Content_Sniffer::gallery_images( $content_html, $images ) : array(),
+			// The other sites this post links to (issue #623).
+			'linked_sites'       => Daymark_Link_Notes::sites_for_item( $permalink, $content_html ),
 		);
 	}
 

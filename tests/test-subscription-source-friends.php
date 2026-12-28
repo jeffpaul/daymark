@@ -476,4 +476,21 @@ class Test_Subscription_Source_Friends extends WP_UnitTestCase {
 
 		return new WP_Error( 'daymark_test_http_blocked', 'HTTP blocked in test' );
 	}
+
+	/** normalize() hands on the other sites the post links to, for "Sites you might follow" (issue #623). */
+	public function test_normalize_hands_on_linked_sites() {
+		$normalized = $this->source->normalize(
+			array(
+				'title'        => 'A note',
+				'content'      => '<p>See <a href="https://elena.example/post/">this</a> and <a href="https://ana.example/other/">mine</a>.</p>',
+				'excerpt'      => '',
+				'permalink'    => 'https://ana.example/2026/a-post/',
+				'published_at' => '2026-03-05 10:00:00',
+				'author_name'  => 'Ana Ruiz',
+				'post_format'  => '',
+			)
+		);
+
+		$this->assertSame( array( 'elena.example' ), $normalized['linked_sites'] );
+	}
 }

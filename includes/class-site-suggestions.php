@@ -264,7 +264,7 @@ class Daymark_Site_Suggestions {
 	 * @param string $url An address someone gave.
 	 * @return array{id: string, host: string, path: string, url: string, shown: string}|null Null when it isn't a web address.
 	 */
-	private static function address( string $url ): ?array {
+	public static function address( string $url ): ?array {
 		$url   = esc_url_raw( trim( $url ), array( 'http', 'https' ) );
 		$parts = '' !== $url ? wp_parse_url( $url ) : false;
 
@@ -287,6 +287,17 @@ class Daymark_Site_Suggestions {
 			'url'   => '' === $path && empty( $parts['query'] ) && '/' !== substr( $url, -1 ) ? $url . '/' : $url,
 			'shown' => $host . $path,
 		);
+	}
+
+	/**
+	 * Whether the site at an address is followed already, active or not,
+	 * by the same rule the list itself uses (see is_followed()).
+	 *
+	 * @param array{host: string, path: string} $address address() result.
+	 * @return bool
+	 */
+	public static function is_followed_address( array $address ): bool {
+		return self::is_followed( $address, self::followed() );
 	}
 
 	/**

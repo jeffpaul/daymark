@@ -510,6 +510,11 @@ class Daymark_Subscription_Poller {
 		update_post_meta( $post_id, 'link_url', $link_url );
 		Daymark_Subscription_Interaction::store( (int) $post_id, $normalized );
 		self::store_quote( (int) $post_id, $normalized );
+		// The other sites this post links to, for "Sites you might follow"
+		// (issue #623). Its HTML is only in hand now.
+		if ( Daymark_Link_Notes::enabled() ) {
+			Daymark_Link_Notes::store_for_item( (int) $post_id, $normalized );
+		}
 		if ( 'gallery' === $format ) {
 			self::store_gallery_images( $post_id, (array) ( $normalized['gallery_images'] ?? array() ) );
 		}
@@ -871,6 +876,11 @@ class Daymark_Subscription_Poller {
 		update_post_meta( $post_id, 'body_content', $sanitized );
 		update_post_meta( $post_id, 'content_state', 'full' );
 		update_post_meta( $post_id, 'fetched_full_at', current_time( 'mysql', true ) );
+
+		// The full page usually links to more than a feed's summary does.
+		if ( Daymark_Link_Notes::enabled() ) {
+			Daymark_Link_Notes::note_from_body( $post_id );
+		}
 
 		// The full page usually lists every photo of a gallery, where a feed
 		// may carry only some, so prefer it when it finds more.
